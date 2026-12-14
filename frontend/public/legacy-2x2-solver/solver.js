@@ -137,6 +137,13 @@
     const maxTimeMs = 30000;
     let totalNodes = 0;
 
+    const deadlineReached = () => Date.now() - startTime >= maxTimeMs;
+    const timeoutResult = () => ({
+      solution: null,
+      nodesExplored: totalNodes,
+      error: "IDA* timed out after 30 seconds. Try BFS for guaranteed results."
+    });
+
     function heuristic(state) {
       let mismatchCount = 0;
 
@@ -151,6 +158,7 @@
     }
 
     function search(state, depth, bound, lastMove) {
+      if (deadlineReached()) return { timedOut: true };
       totalNodes += 1;
 
       const estimate = depth + heuristic(state);
@@ -172,6 +180,8 @@
 
         const result = search(applyMove(move, state), depth + 1, bound, move);
 
+        if (result.timedOut) return result;
+
         if (result.found) {
           return { found: true, solution: [move, ...result.solution] };
         }
@@ -185,13 +195,7 @@
     let bound = heuristic(initial);
 
     for (let depth = 1; depth <= 14; depth += 1) {
-      if (Date.now() - startTime > maxTimeMs) {
-        return {
-          solution: null,
-          nodesExplored: totalNodes,
-          error: "IDA* timed out after 30 seconds. Try BFS for guaranteed results."
-        };
-      }
+      if (deadlineReached()) return timeoutResult();
 
       if (onProgress) {
         const elapsedSeconds = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -200,6 +204,8 @@
       }
 
       const result = search(initial, 0, bound, "");
+
+      if (result.timedOut || deadlineReached()) return timeoutResult();
 
       if (result.found) {
         return {

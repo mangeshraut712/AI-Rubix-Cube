@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { URL as NodeURL } from "node:url";
+
 await import("../../public/legacy-2x2-solver/cube-core.js");
 await import("../../public/legacy-2x2-solver/solver.js");
 await import("../../public/legacy-2x2-solver/a-star-solver.js");
@@ -8,6 +12,30 @@ const legacyAStar = { solveAStar: globalThis.solveAStar };
 
 function applySequence(initialState, moves) {
   return moves.reduce((state, move) => cubeCore.applyMove(move, state), initialState);
+}
+
+function timedLegacySolver(elapsedAfterMove) {
+  let clock = 0;
+  let transitions = 0;
+  let armed = true;
+  const context = {
+    CubeCore2x2: {
+      ...cubeCore,
+      applyMove(move, state) {
+        transitions += 1;
+        if (armed) clock = elapsedAfterMove;
+        return cubeCore.applyMove(move, state);
+      },
+    },
+    Date: { now: () => clock },
+    setTimeout,
+  };
+  vm.runInNewContext(readFileSync(new NodeURL("../../public/legacy-2x2-solver/solver.js", import.meta.url), "utf8"), context);
+  return {
+    solver: context.Legacy2x2Solver,
+    transitions: () => transitions,
+    arm: (value) => { armed = value; },
+  };
 }
 
 describe("legacy 2x2 cube core", () => {
@@ -75,5 +103,37 @@ describe("legacy 2x2 cube core", () => {
     expect(applySequence(scrambledState, astar.solution)).toBe(cubeCore.SOLVED_STATE);
     expect(ida.solution).toHaveLength(bfs.solution.length);
     expect(applySequence(scrambledState, ida.solution)).toBe(cubeCore.SOLVED_STATE);
+  });
+
+  it.each([30_000, 31_000])("checks the IDA* deadline inside a threshold search at %i ms", async (elapsed) => {
+    const timed = timedLegacySolver(elapsed);
+    const scrambled = cubeCore.applyMove("R", cubeCore.SOLVED_STATE);
+    const result = await timed.solver.solveIDS(scrambled);
+    expect(result.solution).toBeNull();
+    expect(result.error).toMatch(/timed out/);
+    expect(timed.transitions()).toBe(1);
+    expect(result.nodesExplored).toBe(1);
+  });
+
+  it("stops a later threshold iteration when its work exceeds the deadline", async () => {
+    const timed = timedLegacySolver(31_000);
+    timed.arm(false);
+    let iterations = 0;
+    const scrambled = cubeCore.applyMove("R", cubeCore.SOLVED_STATE);
+    const result = await timed.solver.solveIDS(scrambled, () => {
+      iterations += 1;
+      if (iterations === 2) timed.arm(true);
+    });
+    expect(iterations).toBe(2);
+    expect(result.solution).toBeNull();
+    expect(result.error).toMatch(/timed out/);
+  });
+
+  it("retains complete replayable solutions within the IDA* deadline", async () => {
+    const timed = timedLegacySolver(29_999);
+    const scrambled = cubeCore.applyMove("R", cubeCore.SOLVED_STATE);
+    const result = await timed.solver.solveIDS(scrambled);
+    expect(result.error).toBeUndefined();
+    expect(applySequence(scrambled, result.solution)).toBe(cubeCore.SOLVED_STATE);
   });
 });
