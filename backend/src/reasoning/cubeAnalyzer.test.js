@@ -55,6 +55,26 @@ describe("CubeAnalyzer", () => {
     expect(analysis.ollCase.algorithm).toMatch(/two-look OLL/i);
   });
 
+  it.each(["U", "U2", "U'"])("does not recommend H after a solved cube turns %s", (turn) => {
+    const snapshot = new CubeState().applyMove(turn).getSnapshot();
+    const analysis = new CubeAnalyzer().analyzeState(snapshot);
+    expect(analysis.phase).toBe("pll");
+    expect(analysis.pllCase.id).not.toBe("H");
+  });
+
+  it.each([
+    ["B", "L", "F", "R", true],
+    ["R", "F", "L", "B", false],
+    ["L", "B", "R", "F", false]
+  ])("checks edge destinations for %s %s %s %s", (front, right, back, left, isH) => {
+    const snapshot = solvedSnapshot();
+    [snapshot.F[0][1], snapshot.R[0][1], snapshot.B[0][1], snapshot.L[0][1]] = [
+      front, right, back, left
+    ];
+    const analysis = new CubeAnalyzer().analyzeState(snapshot);
+    expect(analysis.pllCase.id === "H").toBe(isH);
+  });
+
   it("matches an all-oriented last layer exactly", () => {
     const snapshot = solvedSnapshot();
     snapshot.F[0][1] = "R";

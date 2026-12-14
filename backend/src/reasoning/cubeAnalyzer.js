@@ -806,7 +806,13 @@ export class CubeAnalyzer {
       return { ...(PLL_CASES.find((p) => p.id === "Y") || PLL_CASES[0]), matchConfidence: 0.6 };
     }
 
-    if (swaps === 4) {
+    // H swaps both pairs of opposite edges while leaving every corner in place.
+    // A Z-perm or a U turn also displaces all four edges.
+    const oppositeFaces = ["B", "L", "F", "R"]; // topColors follows F, R, B, L
+    if (
+      cornerSwaps === 0 &&
+      topColors.every((color, i) => color === snapshot[oppositeFaces[i]][1][1])
+    ) {
       return { ...(PLL_CASES.find((p) => p.id === "H") || PLL_CASES[0]), matchConfidence: 0.8 };
     }
 
