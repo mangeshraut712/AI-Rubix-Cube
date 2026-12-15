@@ -16,8 +16,10 @@ function formatTime(seconds) {
     return "--:--";
   }
 
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.round(seconds % 60);
+  // Round first so 119.7s carries into the minute ("2:00"), not "1:60".
+  const total = Math.round(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
