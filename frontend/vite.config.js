@@ -168,6 +168,12 @@ export default defineConfig({
         changeOrigin: true,
         secure: false
       },
+      "/multiplayer": {
+        target: backendWsOrigin,
+        ws: true,
+        changeOrigin: true,
+        secure: false
+      },
       "/health": {
         target: backendHttpOrigin,
         changeOrigin: true
