@@ -176,11 +176,9 @@ export const useCubeStore = create(
               state.statistics.bestTime = timeSeconds;
             }
 
-            const totalSessions = state.statistics.solvedCubes;
-            const currentAvg = state.statistics.averageTime || 0;
+            const { totalTimeSeconds, totalSessions } = state.statistics;
             state.statistics.averageTime =
-              Math.round(((currentAvg * (totalSessions - 1) + timeSeconds) / totalSessions) * 100) /
-              100;
+              Math.round((totalTimeSeconds / totalSessions) * 100) / 100;
           }),
 
         // Tutorial actions

@@ -63,3 +63,21 @@ describe("cube store history", () => {
     expect(useCubeStore.getState().undoMove()).toBeNull();
   });
 });
+describe("cube store statistics", () => {
+  beforeEach(() => {
+    resetStore();
+  });
+
+  it("averages completed session time without carrying forward rounding errors", () => {
+    const durations = [...Array(5).fill(122), ...Array(8).fill(121), ...Array(3).fill(122)];
+    for (const seconds of durations) {
+      useCubeStore.getState().recordSessionComplete(seconds);
+    }
+
+    const { statistics } = useCubeStore.getState();
+    expect(statistics.totalSessions).toBe(16);
+    expect(statistics.totalTimeSeconds).toBe(1944);
+    expect(statistics.bestTime).toBe(121);
+    expect(statistics.averageTime).toBe(121.5);
+  });
+});
