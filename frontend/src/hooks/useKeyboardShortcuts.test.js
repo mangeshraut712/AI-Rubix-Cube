@@ -191,4 +191,25 @@ describe("useKeyboardShortcuts", () => {
 
     document.body.removeChild(textarea);
   });
+  it("does not treat Ctrl/Cmd/Alt + a face key as a cube move", () => {
+    renderHook(() => useKeyboardShortcuts(mockHandlers));
+
+    for (const mod of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true, shiftKey: true }]) {
+      const event = new KeyboardEvent("keydown", { key: "r", cancelable: true, ...mod });
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(mockHandlers.onMove).not.toHaveBeenCalled();
+  });
+
+  it("does not turn Ctrl+U after the 2 prefix into a U2 move", () => {
+    renderHook(() => useKeyboardShortcuts(mockHandlers));
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", cancelable: true }));
+    const event = new KeyboardEvent("keydown", { key: "u", ctrlKey: true, cancelable: true });
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(mockHandlers.onMove).not.toHaveBeenCalled();
+  });
 });

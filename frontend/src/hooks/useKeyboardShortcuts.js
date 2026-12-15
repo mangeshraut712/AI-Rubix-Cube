@@ -57,6 +57,8 @@ export function useKeyboardShortcuts({
       const key = event.key.toLowerCase();
       const modifier = event.shiftKey ? "Shift+" : "";
       const combo = modifier + key;
+      // Ctrl/Cmd/Alt + a face letter is a browser shortcut (reload, find, ...), not a cube move.
+      const hasCommandModifier = event.ctrlKey || event.metaKey || event.altKey;
 
       if (event.key === "2" && !event.ctrlKey && !event.metaKey && !event.altKey) {
         pendingDoubleRef.current = true;
@@ -64,7 +66,7 @@ export function useKeyboardShortcuts({
         return;
       }
 
-      if (pendingDoubleRef.current && /^[udlrfb]$/.test(key) && onMove) {
+      if (pendingDoubleRef.current && !hasCommandModifier && /^[udlrfb]$/.test(key) && onMove) {
         pendingDoubleRef.current = false;
         event.preventDefault();
         onMove(`${key.toUpperCase()}2`);
@@ -81,7 +83,7 @@ export function useKeyboardShortcuts({
       }
 
       // Cube moves
-      if (MOVE_KEYS[combo] && onMove) {
+      if (MOVE_KEYS[combo] && !hasCommandModifier && onMove) {
         event.preventDefault();
         onMove(MOVE_KEYS[combo]);
         return;
