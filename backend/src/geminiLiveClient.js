@@ -484,7 +484,11 @@ export class GeminiLiveClient {
 
       // Check if this text is substantially different from last delivered.
       // Use substring containment check to catch partial repeats.
+      // Nothing has been delivered yet on the first turn: every string contains "", so the
+      // containment checks must be skipped or the first turn (and every later one) is dropped.
+      const hasPrevious = Boolean(this.lastDeliveredNormalized);
       const isDuplicate =
+        hasPrevious &&
         normalizedFinalText &&
         (normalizedFinalText === this.lastDeliveredNormalized ||
           this.lastDeliveredNormalized.includes(normalizedFinalText) ||
