@@ -1,5 +1,5 @@
 import React from "react";
-import { createBrowserRouter, redirect } from "react-router-dom";
+import { createBrowserRouter, redirect, redirectDocument } from "react-router-dom";
 
 import App from "./App.jsx";
 import { getAppBasename } from "./utils/appBase.js";
@@ -33,7 +33,7 @@ export const router = createBrowserRouter(
     },
     {
       path: "/part-2",
-      loader: async () => redirect("/legacy-2x2-solver/index.html")
+      loader: async () => redirectDocument("/legacy-2x2-solver/index.html")
     },
     {
       path: "*",

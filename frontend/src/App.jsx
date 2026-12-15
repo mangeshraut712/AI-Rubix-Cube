@@ -672,8 +672,8 @@ export default function App({ routeView = "home" }) {
                       session memory, and multiplayer.
                     </p>
                   </a>
-                  <a
-                    href="/part-2"
+                  <NavLink
+                    to="/part-2"
                     className="surface-panel surface-panel--muted p-5 transition duration-200 hover:-translate-y-1"
                   >
                     <div className="surface-kicker">Part 2</div>
@@ -684,7 +684,7 @@ export default function App({ routeView = "home" }) {
                       A deterministic 2x2 solver with one shared cube core, manual move controls,
                       and exact BFS, A*, and IDA* playback.
                     </p>
-                  </a>
+                  </NavLink>
                 </div>
 
                 <div className="flex flex-wrap gap-3">
@@ -709,10 +709,10 @@ export default function App({ routeView = "home" }) {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-                  <a href="/part-2" className="surface-chip">
+                  <NavLink to="/part-2" className="surface-chip">
                     <FiArrowRight className="h-4 w-4" />
                     Open Part 2 core lab
-                  </a>
+                  </NavLink>
                   <a href="/part-1/live" className="surface-chip">
                     <FiPlay className="h-4 w-4" />
                     Jump straight into Part 1
