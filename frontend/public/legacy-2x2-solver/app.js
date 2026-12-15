@@ -15,6 +15,7 @@ let state = SOLVED_STATE;
 let speed = 300;
 let scrambleHistory = [];
 let currentSolution = [];
+let resetGeneration = 0;
 const THEME_STORAGE_KEY = "cubey-theme";
 const THEME_COLORS = {
   light: "#f8fafc",
@@ -204,6 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 async function doScramble() {
+  const generation = resetGeneration;
   const len = parseInt(document.getElementById("scrambleLength").value);
 
   state = resetState();
@@ -225,6 +227,7 @@ async function doScramble() {
     updateUI();
     updateProgress(((i + 1) / scrambleHistory.length) * 100);
     await sleep(50);
+    if (generation !== resetGeneration) return;
   }
 
   showProgress(false);
@@ -253,17 +256,22 @@ async function doSolve() {
   showProgress(true);
   hideMoveOverlay();
 
+  const generation = resetGeneration;
+  const reportProgress = (msg) => {
+    if (generation === resetGeneration) setStatus(`🔍 ${msg}`, "info");
+  };
   const t0 = Date.now();
   let result;
 
   try {
     if (algo === "bfs") {
-      result = await solveBFS(state, (msg) => setStatus(`🔍 ${msg}`, "info"));
+      result = await solveBFS(state, reportProgress);
     } else if (algo === "astar") {
-      result = await solveAStar(state, (msg) => setStatus(`🔍 ${msg}`, "info"));
+      result = await solveAStar(state, reportProgress);
     } else {
-      result = await solveIDS(state, (msg) => setStatus(`🔍 ${msg}`, "info"));
+      result = await solveIDS(state, reportProgress);
     }
+    if (generation !== resetGeneration) return;
 
     const time = ((Date.now() - t0) / 1000).toFixed(3);
 
@@ -299,6 +307,7 @@ async function doSolve() {
           updateProgress(((i + 1) / result.solution.length) * 100);
 
           await sleep(speed);
+          if (generation !== resetGeneration) return;
         }
 
         hideMoveOverlay();
@@ -316,6 +325,7 @@ async function doSolve() {
       setStatus(`❌ ${result.error}`, "error");
     }
   } catch (e) {
+    if (generation !== resetGeneration) return;
     setStatus(`❌ Error: ${e.message}`, "error");
     console.error(e);
   }
@@ -324,6 +334,7 @@ async function doSolve() {
 }
 
 function doReset() {
+  resetGeneration++;
   state = resetState();
   scrambleHistory = [];
   currentSolution = [];
@@ -334,6 +345,7 @@ function doReset() {
   clearStats();
   resetSolutionStrip();
   hideMoveOverlay();
+  showProgress(false);
 
   updateUI();
   setStatus("↺ Reset complete", "info");
