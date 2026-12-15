@@ -39,7 +39,7 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useVoiceCommands } from "./hooks/useVoiceCommands";
 import { useCubeStore } from "./store/cubeStore";
 import { createSolvedCubeState } from "./utils/cubeColors";
-import { applyMoveToState } from "./utils/cubeLogic";
+import { applyMoveToState, applyScrambleToState } from "./utils/cubeLogic";
 import { FALLBACK_RUNTIME_INFO } from "./utils/runtimeApi.js";
 import { syncDocumentTheme } from "./utils/theme.js";
 
@@ -304,10 +304,7 @@ export default function App({ routeView = "home" }) {
       { length: 20 },
       () => SCRAMBLE_MOVES[Math.floor(Math.random() * SCRAMBLE_MOVES.length)]
     );
-    let currentState = createSolvedCubeState();
-    scramble.forEach((move) => {
-      currentState = applyMoveToState(currentState, move);
-    });
+    const currentState = applyScrambleToState(createSolvedCubeState(), scramble);
     loadCubeState(currentState);
     setSessionMoveHistory([]);
     syncSessionCubeState(currentState, "scramble");

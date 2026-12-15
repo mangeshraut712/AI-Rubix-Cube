@@ -239,3 +239,22 @@ export function applyMovesToState(state, moves) {
   }
   return applyMoveToState(state, moves.join(" "));
 }
+
+/** Apply a non-empty scramble to a solved cube, replacing a cancelling last turn. */
+export function applyScrambleToState(solvedState, moves) {
+  if (moves.length === 0) return cloneState(solvedState);
+
+  const beforeLast = applyMovesToState(solvedState, moves.slice(0, -1));
+  const lastMove = moves.at(-1);
+  const nextState = applyMoveToState(beforeLast, lastMove);
+  const returnedToSolved = FACE_ORDER.every((face) =>
+    nextState[face].every((row, r) =>
+      row.every((sticker, c) => sticker === solvedState[face][r][c])
+    )
+  );
+
+  if (!returnedToSolved) return nextState;
+
+  // A different quarter-turn cannot also solve the same preceding state.
+  return applyMoveToState(beforeLast, lastMove === "U" ? "R" : "U");
+}
