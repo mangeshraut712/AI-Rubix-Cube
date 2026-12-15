@@ -86,3 +86,32 @@ describe("CubeAnalyzer", () => {
     expect(analysis.ollCase).toBeNull();
   });
 });
+
+describe("CubeAnalyzer solve statistics", () => {
+  it("averages time over timed solves only", () => {
+    const analyzer = new CubeAnalyzer();
+    analyzer.recordSolve({ time: null, moves: 40 });
+    const stats = analyzer.recordSolve({ time: 10, moves: 40 });
+
+    expect(stats.averageTime).toBe(10);
+    expect(stats.totalSolves).toBe(2);
+  });
+
+  it("averages moves over solves that report a move count", () => {
+    const analyzer = new CubeAnalyzer();
+    analyzer.recordSolve({ time: 12 });
+    const stats = analyzer.recordSolve({ time: 8, moves: 30 });
+
+    expect(stats.averageMoves).toBe(30);
+    expect(stats.averageTime).toBe(10);
+  });
+
+  it("leaves averages unset until a solve supplies the value", () => {
+    const analyzer = new CubeAnalyzer();
+    const stats = analyzer.recordSolve({ method: "cfop" });
+
+    expect(stats.averageTime).toBeNull();
+    expect(stats.averageMoves).toBeNull();
+    expect(stats.methodBreakdown).toEqual({ cfop: 1 });
+  });
+});

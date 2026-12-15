@@ -944,23 +944,34 @@ export class CubeAnalyzer {
     };
   }
 
+  // Solves recorded without a time or move count must not dilute those averages.
+  #timedSolves = 0;
+  #countedMoveSolves = 0;
+
   #updateStats(entry) {
     this.stats.totalSolves++;
     this.stats.totalTime += entry.time || 0;
     this.stats.totalMoves += entry.moves || 0;
     this.stats.lastSolve = entry;
 
+    if (entry.moves != null) {
+      this.#countedMoveSolves++;
+    }
+
     if (entry.time != null) {
+      this.#timedSolves++;
       if (this.stats.bestTime === null || entry.time < this.stats.bestTime) {
         this.stats.bestTime = entry.time;
       }
       if (this.stats.worstTime === null || entry.time > this.stats.worstTime) {
         this.stats.worstTime = entry.time;
       }
-      this.stats.averageTime = this.stats.totalTime / this.stats.totalSolves;
+      this.stats.averageTime = this.stats.totalTime / this.#timedSolves;
     }
 
-    this.stats.averageMoves = this.stats.totalMoves / this.stats.totalSolves;
+    if (this.#countedMoveSolves > 0) {
+      this.stats.averageMoves = this.stats.totalMoves / this.#countedMoveSolves;
+    }
 
     if (entry.method) {
       this.stats.methodBreakdown[entry.method] =
