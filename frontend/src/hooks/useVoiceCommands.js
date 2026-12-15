@@ -85,6 +85,7 @@ export function useVoiceCommands({ onCommand, enabled = true }) {
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
+    let restartTimer;
 
     recognition.continuous = true;
     recognition.interimResults = true;
@@ -100,7 +101,8 @@ export function useVoiceCommands({ onCommand, enabled = true }) {
       setIsListening(false);
       // Auto-restart if still enabled
       if (enabled) {
-        setTimeout(() => {
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(() => {
           try {
             recognition.start();
           } catch {
@@ -156,6 +158,13 @@ export function useVoiceCommands({ onCommand, enabled = true }) {
     }
 
     return () => {
+      clearTimeout(restartTimer);
+      recognition.onstart = null;
+      recognition.onend = null;
+      recognition.onerror = null;
+      recognition.onresult = null;
+      recognitionRef.current = null;
+      setIsListening(false);
       try {
         recognition.stop();
       } catch {
