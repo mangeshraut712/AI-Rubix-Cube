@@ -75,6 +75,7 @@ export async function fetchRuntimeInfo() {
       }
 
       const payload = await response.json();
+      if (typeof payload?.live?.enabled !== "boolean") continue;
       return {
         ...FALLBACK_RUNTIME_INFO,
         ...payload,
