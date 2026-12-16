@@ -6,7 +6,9 @@ import { useCubeStore } from "../store/cubeStore";
 import { applyMovesToState } from "../utils/cubeLogic";
 import { drills, isSolved, prepareDrill } from "../utils/practice";
 
-vi.mock("./CubeViewer", () => ({ default: () => <div>3D canvas</div> }));
+vi.mock("./CubeViewer", () => ({
+  default: ({ activeMove }) => <div data-turn={activeMove}>3D canvas</div>
+}));
 
 const button = (name) => screen.getByRole("button", { name });
 const click = (name) => fireEvent.click(button(name));
@@ -23,6 +25,14 @@ describe("3×3 practice", () => {
     const state = prepareDrill(drill);
     expect(isSolved(state)).toBe(false);
     expect(isSolved(applyMovesToState(state, drill.moves))).toBe(true);
+  });
+
+  it("keeps the turn visible when redo has nothing to restore", () => {
+    click("R Right");
+    fireEvent.keyDown(window, { key: "y", ctrlKey: true });
+    expect(screen.getByText("3D canvas")).toHaveAttribute("data-turn", "R");
+    click("Undo");
+    expect(screen.getByText("3D canvas")).toHaveAttribute("data-turn", "");
   });
 
   it("mixes face clicks and keyboard turns, including doubles, without breaking undo", () => {

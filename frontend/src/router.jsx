@@ -2,13 +2,15 @@ import React from "react";
 import { createBrowserRouter, redirect, redirectDocument } from "react-router-dom";
 
 import App from "./App.jsx";
+import { useCubeStore } from "./store/cubeStore";
 import { getAppBasename } from "./utils/appBase.js";
 import { fetchRuntimeInfo } from "./utils/runtimeApi.js";
 
 function createAppRoute(path, routeView) {
   return {
     path,
-    loader: routeView === "live" ? fetchRuntimeInfo : undefined,
+    loader: () =>
+      routeView === "live" || useCubeStore.getState().sessionActive ? fetchRuntimeInfo() : null,
     element: <App routeView={routeView} />
   };
 }

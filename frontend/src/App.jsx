@@ -277,9 +277,9 @@ export default function App({ routeView = "home" }) {
   );
 
   const handleUndo = useCallback(() => {
-    setActiveMoveLocal("");
     const move = undoMove();
     if (move?.stateBefore) {
+      setActiveMoveLocal("");
       setCubeState(move.stateBefore);
       syncSessionCubeState(move.stateBefore, "undo");
       if (showLiveWorkspace) toast.success("Undo");
@@ -287,9 +287,9 @@ export default function App({ routeView = "home" }) {
   }, [setCubeState, syncSessionCubeState, undoMove, showLiveWorkspace]);
 
   const handleRedo = useCallback(() => {
-    setActiveMoveLocal("");
     const move = redoMove();
     if (move) {
+      setActiveMoveLocal("");
       const nextState = applyMoveToState(move.stateBefore ?? cubeState, move.move);
       setCubeState(nextState);
       syncSessionCubeState(nextState, "redo");

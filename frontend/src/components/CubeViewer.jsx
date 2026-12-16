@@ -169,6 +169,7 @@ const CubeViewer = memo(function CubeViewer({ cubeState, activeMove, resetView, 
       return;
     }
     const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true });
+    renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "Interactive 3D Rubik's cube. Drag to rotate.");
@@ -261,6 +262,7 @@ const CubeViewer = memo(function CubeViewer({ cubeState, activeMove, resetView, 
       controls.dispose();
       cube.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     };
   }, []);
