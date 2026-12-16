@@ -481,3 +481,9 @@ flowchart LR
 _Main application path from user interface through backend services._
 
 <!-- codex:project-diagram:end -->
+
+## License
+
+Mangesh Raut’s original source code in this repository is available under the [MIT License](LICENSE).
+
+The license excludes personal content, photos, resumes, branding, logos, datasets and third-party assets. Third-party code and dependencies retain their own licenses. Permission to reuse the code does not grant permission to use anyone’s identity or imply endorsement.
