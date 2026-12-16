@@ -4,7 +4,7 @@ export function BrandWordmark({ word = "Cubey", className = "" }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`.trim()}>
       <img
-        src="/rubiks-ai-logo.png"
+        src={import.meta.env.BASE_URL + "rubiks-ai-logo.png"}
         alt="Logo"
         className="h-9 w-9 shrink-0 rounded-xl object-contain shadow-sm"
       />

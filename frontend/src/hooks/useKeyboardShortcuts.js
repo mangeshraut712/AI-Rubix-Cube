@@ -40,7 +40,13 @@ export function useKeyboardShortcuts({
   const handleKeyDown = useCallback(
     (event) => {
       const tag = event.target?.tagName;
-      // Leave keys alone for controls and while a dialog is open.
+      // Keep face keys working after a click on the practice pad. Space and Enter
+      // still activate the focused button, and dialogs always own their keyboard.
+      const padShortcut =
+        tag === "BUTTON" &&
+        event.target.closest("[data-practice-keys]") &&
+        (/^[udlrfb2]$/i.test(event.key) ||
+          ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)));
       if (
         event.defaultPrevented ||
         event.isComposing ||
@@ -48,7 +54,7 @@ export function useKeyboardShortcuts({
         tag === "INPUT" ||
         tag === "TEXTAREA" ||
         tag === "SELECT" ||
-        tag === "BUTTON" ||
+        (tag === "BUTTON" && !padShortcut) ||
         tag === "A" ||
         event.target?.isContentEditable ||
         (typeof document !== "undefined" && document.querySelector("[role='dialog']"))

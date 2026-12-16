@@ -8,7 +8,7 @@ import { fetchRuntimeInfo } from "./utils/runtimeApi.js";
 function createAppRoute(path, routeView) {
   return {
     path,
-    loader: fetchRuntimeInfo,
+    loader: routeView === "live" ? fetchRuntimeInfo : undefined,
     element: <App routeView={routeView} />
   };
 }
