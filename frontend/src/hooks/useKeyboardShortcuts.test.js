@@ -28,6 +28,24 @@ describe("useKeyboardShortcuts", () => {
     window.removeEventListener("keydown", () => {});
   });
 
+  it("leaves composing, handled and system key events alone and cancels the double prefix", () => {
+    renderHook(() => useKeyboardShortcuts(mockHandlers));
+    for (const event of [
+      new KeyboardEvent("keydown", { key: "r", isComposing: true }),
+      new KeyboardEvent("keydown", { key: "h", altKey: true }),
+      new KeyboardEvent("keydown", { key: "C", ctrlKey: true, shiftKey: true }),
+      new KeyboardEvent("keydown", { key: "C", metaKey: true, shiftKey: true }),
+    ]) window.dispatchEvent(event);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
+    const handled = new KeyboardEvent("keydown", { key: "f", cancelable: true });
+    handled.preventDefault();
+    window.dispatchEvent(handled);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "u" }));
+    expect(mockHandlers.onMove.mock.calls).toEqual([["U"]]);
+    expect(mockHandlers.onHint).not.toHaveBeenCalled();
+    expect(mockHandlers.onToggleChallenge).not.toHaveBeenCalled();
+  });
+
   it("should return shortcuts object", () => {
     const { result } = renderHook(() => useKeyboardShortcuts(mockHandlers));
 
