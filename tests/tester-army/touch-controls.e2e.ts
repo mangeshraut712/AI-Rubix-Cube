@@ -15,6 +15,8 @@ test('375px controls and open help hit targets are at least 44px and contained',
   })};
  });
  expect(header).toEqual({logo:true,contained:true});
+ // Entrance animations initially make controls transparent on fast CI runners.
+ await expect.poll(()=>browser.evaluate(()=>Array.from(document.querySelectorAll('button,select')).filter(el=>el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})).length)).toBeGreaterThanOrEqual(17);
  const bounds=await browser.evaluate(()=>Array.from(document.querySelectorAll('button,select')).filter(el=>el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})).map(el=>{const r=el.getBoundingClientRect();return {id:el.id || el.getAttribute('data-move'),width:r.width,height:r.height,left:r.left,right:r.right};}));
  expect(bounds.length).toBeGreaterThanOrEqual(17);
  for(const box of bounds) {expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);expect(box.left).toBeGreaterThanOrEqual(0);expect(box.right).toBeLessThanOrEqual(375);}
