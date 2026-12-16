@@ -1,0 +1,646 @@
+.practice {
+  --paper: #fff;
+  --wash: #f4f6fa;
+  --line: #dce1ea;
+  --ink: #121a2d;
+  --muted: #536177;
+  --accent: #244fe0;
+  --tint: #eaf0ff;
+  --success: #117750;
+  min-height: 100vh;
+  position: relative;
+  background: var(--wash);
+  color: var(--ink);
+  font:
+    500 14px/1.5 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+}
+.dark .practice {
+  --paper: #182236;
+  --wash: #0c1423;
+  --line: #33435d;
+  --ink: #f3f6ff;
+  --muted: #b0bfd7;
+  --accent: #91b0ff;
+  --tint: #233967;
+  --success: #7af0bd;
+}
+.practice-width {
+  width: min(1180px, 92%);
+  margin: auto;
+}
+.practice :is(button, a, select) {
+  cursor: pointer;
+}
+.practice :is(button, a, select):focus-visible {
+  outline: 3px solid #698fff;
+  outline-offset: 2px;
+}
+.practice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 10px;
+  min-width: 40px;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+.practice button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.practice button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.practice button:enabled:active {
+  transform: translateY(1px);
+}
+.practice-header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.practice-header .practice-width,
+.practice-logo,
+.practice-header nav,
+.practice-tools,
+.practice-heading,
+.practice-heading > div,
+.stage-top,
+.stage-top > *,
+.stage-bottom,
+.move-strip,
+.practice-panel h2,
+.practice-key,
+.drill-actions,
+.drill-sequence {
+  display: flex;
+  align-items: center;
+}
+.practice-header .practice-width {
+  min-height: 76px;
+  gap: clamp(28px, 5vw, 72px);
+}
+.practice-logo {
+  font:
+    700 29px/1 "Space Grotesk",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.055em;
+  gap: 9px;
+}
+.practice-header nav {
+  gap: clamp(16px, 2.4vw, 36px);
+  align-self: stretch;
+}
+.practice-header nav a {
+  display: grid;
+  align-items: center;
+  color: var(--muted);
+  font-weight: 700;
+  border-bottom: 3px solid transparent;
+  padding-top: 3px;
+}
+.practice-header nav a:is(.active, :hover) {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.practice-tools {
+  margin-left: auto;
+  color: var(--muted);
+  gap: 3px;
+}
+.practice-tools button:first-child {
+  margin-right: 8px;
+  padding: 0 10px;
+}
+.practice-tools button:hover {
+  background: var(--wash);
+  color: var(--accent);
+}
+.practice main {
+  padding-bottom: 40px;
+}
+.practice-heading {
+  margin: 32px 0 24px;
+  justify-content: space-between;
+}
+.practice-heading h1,
+.practice-panel h2 {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.practice-heading h1 {
+  font-size: clamp(32px, 3.4vw, 46px);
+}
+.practice-heading > div {
+  gap: 10px;
+}
+.practice-heading button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0 18px;
+  min-height: 46px;
+}
+.practice-heading button:last-child {
+  background: #2753e8;
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 4px 10px #214eca28;
+}
+.practice-heading button:first-child:hover,
+.face-pad button:is(:hover, [data-next="true"]),
+.drill-actions button:last-child:not(:only-child):hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.practice-heading button:last-child:hover,
+.drill-actions button:first-child:hover {
+  background: #1740c9;
+  color: white;
+}
+.practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(358px, 33vw, 396px);
+  gap: 22px;
+}
+.practice-stage,
+.practice-panel {
+  border-radius: 20px;
+  box-shadow:
+    0 4px 16px #12254606,
+    0 1px 2px #12254605;
+}
+.practice-stage {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #111b30;
+  color: white;
+}
+.practice-scene {
+  position: relative;
+  flex: 1;
+  background:
+    radial-gradient(#adbfff21 1px, transparent 1.2px) center / 21px 21px,
+    radial-gradient(ellipse at 50% 42%, #314977, #15233d 67%, #111d33);
+}
+.practice-scene::before {
+  content: "";
+  position: absolute;
+  inset: 80% 24% 5%;
+  background: radial-gradient(ellipse, #070c1d91, transparent 65%);
+}
+.stage-content {
+  position: absolute;
+  inset: 18px 0 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+}
+.stage-content canvas {
+  cursor: grab;
+}
+.stage-content canvas:active {
+  cursor: grabbing;
+}
+.stage-top,
+.stage-bottom {
+  position: absolute;
+  z-index: 1;
+  left: 22px;
+  right: 22px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.stage-top {
+  top: 20px;
+}
+.stage-top > span {
+  gap: 8px;
+  color: #d5ddf2;
+  font-size: 13px;
+  font-weight: 700;
+}
+.stage-top > span svg {
+  width: 18px;
+  height: 18px;
+}
+.stage-top .is-solved {
+  color: #75efc3;
+}
+.stage-top > div,
+.stage-bottom button,
+.move-strip button {
+  border: 1px solid #ffffff29;
+  background: #111c3399;
+  border-radius: 11px;
+  pointer-events: auto;
+}
+.stage-top button,
+.stage-bottom button,
+.move-strip button {
+  color: #cfdbf4;
+}
+.stage-top button[aria-pressed="true"],
+.practice-stage button:hover:enabled {
+  background: #ffffff24;
+  color: #fff;
+}
+.stage-bottom {
+  bottom: 17px;
+  font-size: 13px;
+  color: #c0cee7;
+}
+.move-strip {
+  gap: 8px;
+  padding: 17px 22px;
+  border-top: 1px solid #ffffff17;
+}
+.move-strip > div {
+  flex: 1;
+  display: flex;
+  flex-direction: row-reverse;
+  overflow: hidden;
+  gap: 6px;
+  margin: 0 10px;
+}
+.move-strip span {
+  color: #adbedc;
+  font-size: 13px;
+  margin-right: auto;
+}
+.practice kbd {
+  font:
+    600 14px/1 "IBM Plex Mono",
+    monospace;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.move-strip kbd {
+  background: #ffffff14;
+}
+.move-strip kbd:first-child {
+  background: #dce7ff;
+  color: #162957;
+}
+.move-strip kbd:last-child {
+  margin-right: auto;
+}
+.practice-side {
+  display: grid;
+  gap: 18px;
+}
+.practice-panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 22px;
+}
+.practice-panel h2 {
+  font-size: 23px;
+  gap: 10px;
+  letter-spacing: -0.035em;
+}
+.practice-panel h2 svg {
+  color: var(--accent);
+}
+.turn-direction {
+  margin: 17px 0 14px;
+  display: grid;
+  grid-template-columns: 1.16fr 1fr 1fr;
+  gap: 2px;
+  padding: 4px;
+  background: var(--wash);
+  border-radius: 12px;
+}
+.turn-direction button {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 5px;
+}
+.turn-direction button svg {
+  width: 15px;
+  height: 15px;
+}
+.turn-direction button:is(:hover, [aria-pressed="true"]) {
+  color: var(--accent);
+}
+.turn-direction button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: 0 1px 4px #131f4221;
+}
+.face-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.face-pad button {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-items: center;
+  align-content: center;
+  column-gap: 8px;
+  row-gap: 1px;
+  min-height: 70px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 0 var(--line);
+}
+.face-pad i {
+  height: 15px;
+  width: 15px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #18264826;
+}
+.face-pad strong {
+  font:
+    600 20px/1.3 "IBM Plex Mono",
+    monospace;
+}
+.face-pad span {
+  grid-column: span 2;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.practice-key {
+  color: var(--muted);
+  font-size: 12px;
+  gap: 7px;
+  margin-top: 17px;
+}
+.drills select {
+  width: 100%;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 10px;
+  margin: 15px 0;
+  font-weight: 600;
+}
+.drill-sequence {
+  gap: 6px;
+}
+.drills kbd {
+  background: var(--wash);
+  color: var(--muted);
+}
+.drills .complete {
+  color: var(--success);
+  border: 1px solid;
+}
+.drills .current {
+  background: #2753e8;
+  color: white;
+}
+.drills p {
+  min-height: 42px;
+  color: var(--muted);
+  margin: 10px 0 14px;
+}
+.drill-actions {
+  gap: 9px;
+}
+.drill-actions button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+}
+.drill-actions button:first-child {
+  flex: 1;
+  color: var(--accent);
+  background: var(--tint);
+  border: 0;
+}
+.cube-net {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(4, 1fr);
+  height: min(72%, 48vw);
+  max-width: 92%;
+  aspect-ratio: 4/3;
+  gap: 4px;
+  margin: auto;
+}
+.cube-net > div {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: 2px;
+  background: #101622;
+  padding: 3px;
+  border-radius: 7px;
+}
+.cube-net span {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  font: bold 13px/1 system-ui;
+}
+@media (max-width: 960px) {
+  .practice-tools button span,
+  .practice-key {
+    display: none;
+  }
+  .practice-tools button:first-child {
+    margin: 0;
+    padding: 0;
+  }
+  .practice-header .practice-width {
+    gap: 20px;
+  }
+  .practice-layout {
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 322px;
+  }
+  .practice-panel {
+    padding: 16px;
+  }
+  .practice-stage .stage-bottom,
+  .practice-stage .stage-top {
+    left: 14px;
+    right: 14px;
+  }
+  .move-strip {
+    padding: 14px;
+    gap: 5px;
+  }
+  .move-strip > div {
+    margin: 0 5px;
+  }
+  .move-strip span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .practice-width {
+    width: min(92%, 600px);
+  }
+  .practice-header .practice-width {
+    flex-wrap: wrap;
+    padding-top: 9px;
+    gap: 4px;
+  }
+  .practice-logo {
+    font-size: 24px;
+    gap: 6px;
+  }
+  .practice-logo svg {
+    width: 28px;
+  }
+  .practice-header nav {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 13px;
+    height: 44px;
+  }
+  .practice-heading {
+    margin: 18px 0 14px;
+  }
+  .practice-heading h1 {
+    font-size: clamp(22px, 6.5vw, 30px);
+  }
+  .practice-heading > div {
+    gap: 6px;
+  }
+  .practice-heading button {
+    padding: 0 12px;
+    font-size: 13px;
+    min-height: 41px;
+  }
+  .practice-heading button:first-child {
+    padding: 0;
+  }
+  .practice-heading button span {
+    display: none;
+  }
+  .practice-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .practice-stage,
+  .practice-panel {
+    border-radius: 16px;
+  }
+  .practice-scene {
+    flex: auto;
+    height: clamp(258px, 78vw, 394px);
+  }
+  .stage-content {
+    inset: 27px 0;
+  }
+  .stage-top {
+    top: 10px;
+  }
+  .stage-bottom {
+    bottom: 8px;
+    font-size: 11px;
+  }
+  .stage-top > span {
+    font-size: 12px;
+  }
+  .move-strip {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .move-strip span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .practice-side {
+    gap: 14px;
+  }
+  .practice-panel h2 {
+    font-size: 20px;
+  }
+  .turn-direction {
+    margin: 11px 0;
+  }
+  .face-pad button {
+    min-height: 57px;
+  }
+  .face-pad strong {
+    font-size: 18px;
+  }
+  .face-pad span {
+    font-size: 11px;
+  }
+  .drills p {
+    min-height: 0;
+  }
+  .drills select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .practice-width {
+    width: 94%;
+  }
+  .practice-header nav,
+  .turn-direction button {
+    font-size: 12px;
+  }
+  .practice-tools {
+    gap: 0;
+  }
+  .practice-panel {
+    padding: 12px;
+  }
+  .turn-direction button {
+    gap: 3px;
+  }
+  .practice-heading button {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .drill-sequence {
+    gap: 4px;
+  }
+}
+
+.mobile-step {
+  display: none;
+}
+.turn-direction [data-next="true"] {
+  outline: 1px dashed var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .practice-layout {
+    scroll-margin: 12px;
+  }
+  .controls:has(.mobile-step) h2 {
+    display: none;
+  }
+  .mobile-step {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .mobile-step button {
+    background: var(--tint);
+    color: var(--accent);
+    padding: 0 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .practice * {
+    transition: none;
+  }
+}

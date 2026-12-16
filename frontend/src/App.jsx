@@ -15,26 +15,20 @@ import {
   FiRefreshCw,
   FiSettings,
   FiSun,
-  FiUsers,
   FiZap
 } from "react-icons/fi";
 import { NavLink, useLoaderData, useNavigate } from "react-router-dom";
 
 import {
   BrandWordmark,
-  CapabilityCard,
   ClockMarker,
   DetailMetric,
   QuickActionButton
 } from "./components/AppShellPrimitives.jsx";
+import Practice from "./components/Practice.jsx";
+import { prepareDrill } from "./utils/practice";
 import CubeViewer from "./components/CubeViewer.jsx";
-import {
-  HERO_CAPABILITIES,
-  HERO_FACTS,
-  SCRAMBLE_MOVES,
-  SESSION_PROMPTS,
-  VOICE_MOVE_COMMANDS
-} from "./content/appContent.js";
+import { SCRAMBLE_MOVES, SESSION_PROMPTS, VOICE_MOVE_COMMANDS } from "./content/appContent.js";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useVoiceCommands } from "./hooks/useVoiceCommands";
 import { useCubeStore } from "./store/cubeStore";
@@ -101,8 +95,8 @@ function ModalFallback() {
 
 function AppNavigation() {
   const items = [
-    { to: "/", label: "Overview", end: true },
-    { to: "/part-1/live", label: "Part 1" },
+    { to: "/", label: "Practice", end: true },
+    { to: "/part-1/live", label: "Live tutor" },
     { to: "/part-1/multiplayer", label: "Multiplayer" }
   ];
 
@@ -126,7 +120,7 @@ function AppNavigation() {
           `surface-chip ${isActive ? "border-[color:rgba(66,133,244,0.28)] text-slate-950 dark:text-white" : ""}`
         }
       >
-        Part 2
+        2×2 lab
       </NavLink>
     </nav>
   );
@@ -160,6 +154,7 @@ export default function App({ routeView = "home" }) {
     recordSessionComplete
   } = useCubeStore();
 
+  const showLiveWorkspace = routeView === "live" || storeSessionActive;
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
   const [micLevel, setMicLevel] = useState(0);
   const [isTutorSpeaking, setIsTutorSpeaking] = useState(false);
@@ -179,6 +174,7 @@ export default function App({ routeView = "home" }) {
   const [showSettings, setShowSettings] = useState(false);
   const [showMultiplayer, setShowMultiplayer] = useState(false);
   const [activeMove, setActiveMoveLocal] = useState("");
+  const [drill, setDrill] = useState(null);
   const [promptInput, setPromptInput] = useState("");
 
   const moveQueueRef = useRef([]);
@@ -259,10 +255,10 @@ export default function App({ routeView = "home" }) {
         if (moveAnimTimerRef.current) {
           clearTimeout(moveAnimTimerRef.current);
         }
-        moveAnimTimerRef.current = window.setTimeout(
-          () => setActiveMoveLocal(""),
-          settings.animationSpeed || 420
-        );
+        moveAnimTimerRef.current = window.setTimeout(() => {
+          moveAnimTimerRef.current = null;
+          setActiveMoveLocal("");
+        }, settings.animationSpeed || 420);
 
         triggerHapticFeedback();
       } catch (_error) {
@@ -283,23 +279,37 @@ export default function App({ routeView = "home" }) {
   const handleUndo = useCallback(() => {
     const move = undoMove();
     if (move?.stateBefore) {
+      setActiveMoveLocal("");
       setCubeState(move.stateBefore);
       syncSessionCubeState(move.stateBefore, "undo");
-      toast.success("Undo");
+      if (showLiveWorkspace) toast.success("Undo");
     }
-  }, [setCubeState, syncSessionCubeState, undoMove]);
+  }, [setCubeState, syncSessionCubeState, undoMove, showLiveWorkspace]);
 
   const handleRedo = useCallback(() => {
     const move = redoMove();
     if (move) {
+      setActiveMoveLocal("");
       const nextState = applyMoveToState(move.stateBefore ?? cubeState, move.move);
       setCubeState(nextState);
       syncSessionCubeState(nextState, "redo");
-      toast.success("Redo");
+      if (showLiveWorkspace) toast.success("Redo");
     }
-  }, [cubeState, redoMove, setCubeState, syncSessionCubeState]);
+  }, [cubeState, redoMove, setCubeState, syncSessionCubeState, showLiveWorkspace]);
+
+  const loadPractice = useCallback(
+    (nextDrill) => {
+      setActiveMoveLocal("");
+      setDrill(nextDrill);
+      loadCubeState(prepareDrill(nextDrill));
+      setSessionMoveHistory([]);
+    },
+    [loadCubeState]
+  );
 
   const handleScramble = useCallback(() => {
+    setActiveMoveLocal("");
+    setDrill(null);
     const scramble = Array.from(
       { length: 20 },
       () => SCRAMBLE_MOVES[Math.floor(Math.random() * SCRAMBLE_MOVES.length)]
@@ -308,15 +318,17 @@ export default function App({ routeView = "home" }) {
     loadCubeState(currentState);
     setSessionMoveHistory([]);
     syncSessionCubeState(currentState, "scramble");
-    toast.success("Cube scrambled!");
-  }, [loadCubeState, syncSessionCubeState]);
+    if (showLiveWorkspace) toast.success("Cube scrambled!");
+  }, [loadCubeState, syncSessionCubeState, showLiveWorkspace]);
 
   const handleReset = useCallback(() => {
+    setActiveMoveLocal("");
+    setDrill(null);
     resetCube();
     setSessionMoveHistory([]);
     syncSessionCubeState(createSolvedCubeState(), "reset");
-    toast.success("Cube reset");
-  }, [resetCube, syncSessionCubeState]);
+    if (showLiveWorkspace) toast.success("Cube reset");
+  }, [resetCube, syncSessionCubeState, showLiveWorkspace]);
 
   useKeyboardShortcuts({
     onMove: handleMove,
@@ -379,6 +391,7 @@ export default function App({ routeView = "home" }) {
   }
 
   function startSession() {
+    setDrill(null);
     resetSessionUiState();
     setSessionActive(true);
     navigate("/part-1/live");
@@ -519,7 +532,6 @@ export default function App({ routeView = "home" }) {
   }
 
   const moveCount = sessionMoveHistory.length || moveHistory.length;
-  const showLiveWorkspace = routeView === "live" || storeSessionActive;
   const sessionReady = connectionStatus === "connected" || connectionStatus === "demo_mode";
   const connectionLabel =
     connectionStatus === "demo_mode"
@@ -539,12 +551,6 @@ export default function App({ routeView = "home" }) {
     runtimeInfo.connectionState === "online"
       ? "border-[color:rgba(52,168,83,0.22)] bg-[rgba(52,168,83,0.12)] text-[#166534] dark:text-green-200"
       : "border-[color:rgba(234,67,53,0.22)] bg-[rgba(234,67,53,0.12)] text-[#b42318] dark:text-red-200";
-  const runtimeRouteCount = runtimeInfo.routes?.length || 0;
-  const liveModelLabel = runtimeInfo.live?.model || "Unavailable";
-  const websocketLabel = `${runtimeInfo.websocket?.tutorPath || "/ws"} + ${
-    runtimeInfo.websocket?.multiplayerPath || "/multiplayer"
-  }`;
-
   return (
     <>
       <Toaster
@@ -574,213 +580,19 @@ export default function App({ routeView = "home" }) {
       </Suspense>
 
       {!showLiveWorkspace ? (
-        <main className="min-h-screen px-4 pb-12 pt-5 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl space-y-8">
-            <header className="surface-panel flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div className="space-y-3">
-                <div className="rounded-[22px] border border-white/80 bg-white/90 px-4 py-2 shadow-sm dark:border-white/10 dark:bg-slate-950/40">
-                  <div className="surface-kicker">Two products. One cube workspace.</div>
-                  <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                    Part 1 is the Gemini live tutor. Part 2 is the Cubey Core 2x2 lab.
-                  </div>
-                </div>
-                <AppNavigation />
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <span className={`surface-chip ${runtimeStatusTone}`}>{runtimeStatusLabel}</span>
-                <button
-                  type="button"
-                  onClick={() => setShowTutorial(true)}
-                  className="surface-chip"
-                >
-                  <FiHelpCircle className="h-4 w-4" />
-                  Tutorial
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowStatistics(true)}
-                  className="surface-chip"
-                >
-                  <FiBarChart2 className="h-4 w-4" />
-                  Statistics
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowSettings(true)}
-                  className="surface-chip"
-                >
-                  <FiSettings className="h-4 w-4" />
-                  Settings
-                </button>
-                <button type="button" onClick={toggleDarkMode} className="surface-chip">
-                  {isDarkMode ? <FiSun className="h-4 w-4" /> : <FiMoon className="h-4 w-4" />}
-                  {isDarkMode ? "Light" : "Dark"}
-                </button>
-              </div>
-            </header>
-
-            <section className="grid gap-8 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:items-center">
-              <div className="space-y-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[rgba(66,133,244,0.18)] bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-slate-500 shadow-sm dark:border-white/10 dark:bg-slate-950/40 dark:text-slate-300">
-                  <span className="h-2 w-2 rounded-full bg-[#4285F4]" />
-                  Part 1 coaches. Part 2 proves the core.
-                </div>
-
-                <div className="space-y-4">
-                  <h1 className="max-w-4xl text-5xl font-semibold tracking-[-0.08em] text-slate-950 dark:text-white sm:text-6xl lg:text-7xl">
-                    <BrandWordmark className="mr-3" />
-                    now ships as two clear Rubik&apos;s Cube projects instead of one app plus a
-                    hidden legacy page.
-                  </h1>
-
-                  <p className="max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
-                    Part 1 is the realtime Gemini tutor for voice, camera vision, hints, and
-                    multiplayer. Part 2 is the exact 2x2 lab for shared cube-state logic,
-                    deterministic search, and playback. Both now live under the same design system
-                    and route structure.
-                  </p>
-                </div>
-
-                <div className="hero-query-shell">
-                  <FiMessageSquare className="h-5 w-5 text-[#4285F4]" />
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                      “Open Part 1 to coach. Open Part 2 to inspect the core.”
-                    </div>
-                    <div className="text-sm text-slate-500 dark:text-slate-400">
-                      The repo navigation now makes both projects explicit instead of hiding the
-                      second one behind a legacy path.
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <a
-                    href="/part-1"
-                    className="surface-panel surface-panel--muted p-5 transition duration-200 hover:-translate-y-1"
-                  >
-                    <div className="surface-kicker">Part 1</div>
-                    <div className="mt-3 text-2xl font-semibold tracking-[-0.05em] text-slate-950 dark:text-white">
-                      Gemini Live Tutor
-                    </div>
-                    <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                      A 3x3 coaching workspace built around speech, webcam frames, live instruction,
-                      session memory, and multiplayer.
-                    </p>
-                  </a>
-                  <NavLink
-                    to="/part-2"
-                    className="surface-panel surface-panel--muted p-5 transition duration-200 hover:-translate-y-1"
-                  >
-                    <div className="surface-kicker">Part 2</div>
-                    <div className="mt-3 text-2xl font-semibold tracking-[-0.05em] text-slate-950 dark:text-white">
-                      Cubey Core 2x2 Lab
-                    </div>
-                    <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                      A deterministic 2x2 solver with one shared cube core, manual move controls,
-                      and exact BFS, A*, and IDA* playback.
-                    </p>
-                  </NavLink>
-                </div>
-
-                <div className="flex flex-wrap gap-3">
-                  <button type="button" onClick={startSession} className="surface-button-primary">
-                    <FiPlay className="h-4 w-4" />
-                    Open Part 1 live
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate("/part-1/multiplayer")}
-                    className="surface-button-secondary"
-                  >
-                    <FiUsers className="h-4 w-4" />
-                    Open Part 1 multiplayer
-                  </button>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  {HERO_CAPABILITIES.map((item) => (
-                    <CapabilityCard key={item.title} {...item} />
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap gap-3">
-                  <NavLink to="/part-2" className="surface-chip">
-                    <FiArrowRight className="h-4 w-4" />
-                    Open Part 2 core lab
-                  </NavLink>
-                  <a href="/part-1/live" className="surface-chip">
-                    <FiPlay className="h-4 w-4" />
-                    Jump straight into Part 1
-                  </a>
-                </div>
-              </div>
-
-              <div className="surface-panel relative overflow-hidden p-4 sm:p-6">
-                <div className="absolute -left-10 top-8 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgba(66,133,244,0.28),transparent_70%)] blur-2xl" />
-                <div className="absolute bottom-0 right-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(52,168,83,0.18),transparent_72%)] blur-2xl" />
-
-                <div className="relative z-10 space-y-5">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="surface-kicker">Live stage preview</div>
-                      <h2 className="mt-2 text-2xl font-semibold tracking-[-0.05em] text-slate-950 dark:text-white">
-                        A single scene for cube state, camera vision, and tutor memory.
-                      </h2>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {HERO_FACTS.map((fact) => (
-                        <div key={fact.label} className="surface-chip">
-                          <span className="font-medium text-slate-500 dark:text-slate-400">
-                            {fact.label}
-                          </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {fact.value}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_250px]">
-                    <div className="surface-panel surface-panel--muted min-h-[420px] overflow-hidden p-3">
-                      <div className="mb-3 flex items-center justify-between">
-                        <span className="surface-kicker">Cube stage</span>
-                        <span className="surface-chip">
-                          <FiActivity className="h-4 w-4 text-[#4285F4]" />
-                          Solved state loaded
-                        </span>
-                      </div>
-                      <div className="h-[360px] overflow-hidden rounded-[28px] border border-white/70 bg-[radial-gradient(circle_at_top,rgba(66,133,244,0.16),transparent_52%),linear-gradient(180deg,rgba(255,255,255,0.94),rgba(245,248,255,0.9))] dark:border-white/10 dark:bg-[radial-gradient(circle_at_top,rgba(66,133,244,0.2),transparent_48%),linear-gradient(180deg,rgba(15,23,42,0.9),rgba(2,6,23,0.94))]">
-                        <CubeViewer cubeState={cubeState} activeMove={activeMove} />
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <DetailMetric
-                        eyebrow="Runtime"
-                        label="API status"
-                        value={runtimeStatusLabel}
-                      />
-                      <DetailMetric eyebrow="Runtime" label="Live model" value={liveModelLabel} />
-                      <DetailMetric
-                        eyebrow="Routing"
-                        label="Known routes"
-                        value={`${runtimeRouteCount}`}
-                      />
-                      <DetailMetric
-                        eyebrow="Transport"
-                        label="Realtime paths"
-                        value={websocketLabel}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-        </main>
+        <Practice
+          activeMove={activeMove}
+          onMove={handleMove}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onReset={handleReset}
+          onScramble={handleScramble}
+          drill={drill}
+          onDrill={loadPractice}
+          onTutorial={() => setShowTutorial(true)}
+          onStatistics={() => setShowStatistics(true)}
+          onSettings={() => setShowSettings(true)}
+        />
       ) : (
         <main className="min-h-screen px-4 pb-10 pt-5 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1500px] space-y-6">
@@ -798,8 +610,8 @@ export default function App({ routeView = "home" }) {
                   </div>
                 </div>
                 <p className="max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-                  The interface is organized like a search workspace: stage on the left, tutor
-                  memory on the right, and a command composer anchored under the core experience.
+                  Start a session to use your camera and microphone, or return to Practice for
+                  offline turns and guided drills.
                 </p>
                 <AppNavigation />
               </div>
@@ -843,6 +655,14 @@ export default function App({ routeView = "home" }) {
               </div>
             </header>
 
+            <details className="px-4 text-sm text-slate-600 dark:text-slate-300">
+              <summary className="cursor-pointer">Connection details</summary>
+              <p className="mt-2">
+                {runtimeInfo.live?.model || "Model unavailable"} · {runtimeInfo.routes?.length || 0}{" "}
+                known routes · {runtimeInfo.websocket?.tutorPath || "/ws"} ·{" "}
+                {runtimeInfo.websocket?.multiplayerPath || "/multiplayer"}
+              </p>
+            </details>
             {challengeMessage ? (
               <div className="surface-panel border-[color:rgba(52,168,83,0.24)] bg-[rgba(236,249,240,0.82)] px-5 py-4 text-sm text-[#1f6e35] dark:bg-[rgba(22,101,52,0.2)] dark:text-green-200">
                 {challengeMessage}
@@ -870,7 +690,7 @@ export default function App({ routeView = "home" }) {
                     <div>
                       <div className="surface-kicker">Primary stage</div>
                       <h2 className="mt-2 text-2xl font-semibold tracking-[-0.05em] text-slate-950 dark:text-white">
-                        Camera lens, tutor brain, and cube state on one plane.
+                        Follow the next turn.
                       </h2>
                     </div>
 
@@ -899,11 +719,11 @@ export default function App({ routeView = "home" }) {
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                           <div className="surface-chip">
                             <span className="h-2 w-2 rounded-full bg-[#34A853]" />
-                            Search-calm stage
+                            3×3 cube
                           </div>
                           <div className="surface-chip">
                             <FiCamera className="h-4 w-4 text-[#4285F4]" />
-                            Vision feed floating in context
+                            Camera
                           </div>
                         </div>
 
@@ -991,8 +811,8 @@ export default function App({ routeView = "home" }) {
                       />
                       <QuickActionButton
                         icon={FiRefreshCw}
-                        label="Scramble or reset"
-                        description="Use the lab controls to stress-test the tutor with new states."
+                        label="Scramble cube"
+                        description="Start from a new mix of 20 turns."
                         onClick={handleScramble}
                       />
                       <QuickActionButton
@@ -1012,7 +832,7 @@ export default function App({ routeView = "home" }) {
                       <div>
                         <div className="surface-kicker">Command composer</div>
                         <h2 className="mt-2 text-2xl font-semibold tracking-[-0.05em] text-slate-950 dark:text-white">
-                          Type to Cubey like a search query.
+                          Ask Cubey
                         </h2>
                       </div>
                       <div className="surface-chip">
