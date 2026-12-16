@@ -16,6 +16,8 @@ let speed = 300;
 let scrambleHistory = [];
 let currentSolution = [];
 let resetGeneration = 0;
+let busy = false;
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const THEME_STORAGE_KEY = "cubey-theme";
 const THEME_COLORS = {
   light: "#f8fafc",
@@ -106,7 +108,13 @@ function toggleTheme() {
 
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme(getPreferredTheme());
-  cubeEngine = new CubeEngine("cubeCanvas");
+  try {
+    cubeEngine = new CubeEngine("cubeCanvas");
+  } catch {
+    document.getElementById("cubeCanvas").hidden = true;
+    document.getElementById("renderNotice").hidden = false;
+    cubeEngine = { renderState() {} };
+  }
   state = validateState(state) ? state : resetState();
   cubeEngine.renderState(state);
 
@@ -157,13 +165,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.getElementById("helpModal").classList.contains("visible")) {
+      document.getElementById("helpModal").classList.remove("visible");
+      document.getElementById("helpBtn").focus();
+      return;
+    }
+    if (e.key.startsWith("Arrow") && !cubeEngine.camera) return;
     const tag = e.target?.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A") {
       return;
     }
 
     const helpOpen = document.getElementById("helpModal").classList.contains("visible");
-    if (helpOpen && e.key !== "Escape") {
+    if (helpOpen) {
       return;
     }
 
@@ -185,9 +199,6 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("helpModal").classList.add("visible");
         document.getElementById("closeHelpBtn").focus();
         break;
-      case "escape":
-        document.getElementById("helpModal").classList.remove("visible");
-        break;
       case "arrowleft":
         cubeEngine.camera.position.x -= 0.5;
         break;
@@ -205,6 +216,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 async function doScramble() {
+  if (busy) return;
   const generation = resetGeneration;
   const len = parseInt(document.getElementById("scrambleLength").value);
 
@@ -226,16 +238,16 @@ async function doScramble() {
     cubeEngine.renderState(state);
     updateUI();
     updateProgress(((i + 1) / scrambleHistory.length) * 100);
-    await sleep(50);
+    if (!reducedMotion()) await sleep(50);
     if (generation !== resetGeneration) return;
   }
 
   showProgress(false);
   setStatus("✅ Scrambled! Ready to solve.", "success");
-  console.log("Scrambled state:", state);
 }
 
 async function doSolve() {
+  if (busy) return;
   if (!validateState(state)) {
     state = resetState();
     cubeEngine.renderState(state);
@@ -250,7 +262,7 @@ async function doSolve() {
   }
 
   const algo = document.getElementById("algorithm").value;
-  const algoName = algo === "bfs" ? "BFS" : algo === "astar" ? "A*" : "IDS";
+  const algoName = algo === "bfs" ? "BFS" : algo === "astar" ? "A*" : "IDA*";
 
   setStatus(`🔍 Solving with ${algoName}...`, "info");
   showProgress(true);
@@ -306,7 +318,7 @@ async function doSolve() {
           updateUI();
           updateProgress(((i + 1) / result.solution.length) * 100);
 
-          await sleep(speed);
+          if (!reducedMotion()) await sleep(speed);
           if (generation !== resetGeneration) return;
         }
 
@@ -352,6 +364,7 @@ function doReset() {
 }
 
 async function doMove(move) {
+  if (busy) return;
   state = applyCubeMove(move, state);
   cubeEngine.renderState(state);
   updateUI();
@@ -395,6 +408,11 @@ function setStatus(msg, type) {
 }
 
 function showProgress(show) {
+  // Reset stays available to cancel a running scramble or solution.
+  busy = show;
+  document.querySelectorAll("#scrambleBtn, #solveBtn, .move-btn").forEach((button) => {
+    button.disabled = show;
+  });
   const container = document.getElementById("progressContainer");
   container.classList.toggle("visible", show);
 }
@@ -491,6 +509,7 @@ function sleep(ms) {
 
 // ===== Confetti Effect =====
 function createConfetti() {
+  if (reducedMotion()) return;
   const duration = 3000;
   const animationEnd = Date.now() + duration;
   const colors = ["#22c55e", "#3b82f6", "#f97316", "#eab308", "#ef4444", "#8b5cf6"];

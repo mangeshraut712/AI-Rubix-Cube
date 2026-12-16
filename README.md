@@ -487,3 +487,7 @@ _Main application path from user interface through backend services._
 Mangesh Raut’s original source code in this repository is available under the [MIT License](LICENSE).
 
 The license excludes personal content, photos, resumes, branding, logos, datasets and third-party assets. Third-party code and dependencies retain their own licenses. Permission to reuse the code does not grant permission to use anyone’s identity or imply endorsement.
+
+## Local 2×2 solver checks
+
+From the repository root run `npm ci`, `npx playwright install chromium`, `npm run build`, then `npm run test:tester-army`. This builds an isolated copy of the 2×2 lab for local checks. The production 3×3 app and Pages build remain in `frontend/`. See [the local suite](docs/TESTER_ARMY.md) for coverage. Part 1 and Part 2 contain the original Python exercises used by those checks.

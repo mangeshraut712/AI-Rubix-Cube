@@ -49,3 +49,8 @@ backend/cache/
 # Local agent tooling
 .agents/
 skills-lock.json
+
+# Local solver checks
+.e2e/
+.e2e-touch-*/
+__pycache__/
