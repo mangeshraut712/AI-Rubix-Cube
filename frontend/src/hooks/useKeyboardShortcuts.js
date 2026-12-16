@@ -42,6 +42,9 @@ export function useKeyboardShortcuts({
       const tag = event.target?.tagName;
       // Leave keys alone for controls and while a dialog is open.
       if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
         tag === "INPUT" ||
         tag === "TEXTAREA" ||
         tag === "SELECT" ||
@@ -150,7 +153,7 @@ export function useKeyboardShortcuts({
 
         // Challenge mode
         case "c":
-          if (event.shiftKey) {
+          if (event.shiftKey && !hasCommandModifier) {
             event.preventDefault();
             onToggleChallenge?.();
           }
