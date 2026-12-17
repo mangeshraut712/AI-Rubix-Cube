@@ -78,7 +78,8 @@ export function getPreferredBackendOrigins(browserLocation) {
   if (preferHostedBackend) {
     pushUnique(candidates, configuredOrigin);
     pushUnique(candidates, DEFAULT_PRODUCTION_BACKEND_ORIGIN);
-    pushUnique(candidates, currentOrigin);
+    // GitHub Pages only serves static files. A fallback there always returns 404.
+    if (!hostname.endsWith(".github.io")) pushUnique(candidates, currentOrigin);
   } else {
     pushUnique(candidates, currentOrigin);
     pushUnique(candidates, configuredOrigin);

@@ -12,6 +12,7 @@ describe("backend origin selection", () => {
   it("prefers the hosted Cloud Run backend when the frontend is served from GitHub Pages", () => {
     const location = createLocation("https://mangeshraut712.github.io/ai-rubiks-cube/");
 
+    expect(getRuntimeUrlCandidates(location)).not.toContain("https://mangeshraut712.github.io/api/runtime");
     expect(getRuntimeUrlCandidates(location)[0]).toBe(
       "https://gemini-rubiks-tutor-vnc62azkwq-uc.a.run.app/api/runtime"
     );
