@@ -6,8 +6,7 @@ Fast BFS, Bidirectional BFS, and IDS implementations.
 """
 
 from collections import deque
-from typing import List, Optional, Tuple, Dict
-import time
+from typing import List, Optional, Tuple
 
 # Move permutation tables (tuples for faster hashing)
 MOVES = {

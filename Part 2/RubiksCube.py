@@ -13,7 +13,7 @@ Usage:
 
 import sys
 import time
-from Cube import Cube, generate_scramble, SOLVED_STATE
+from Cube import Cube, generate_scramble
 from Solutions import bfs_solve, ids_solve, bidirectional_bfs
 
 

@@ -189,7 +189,6 @@ def random_walk_solve(initial_state: str, max_length: int = 15, max_attempts: in
 
 # Example usage
 if __name__ == "__main__":
-    import sys
 
     # Create solved cube
     cube = Cube()

@@ -6,7 +6,7 @@ Self-contained module with all cube operations needed for solving.
 """
 
 import random
-from typing import List, Dict, Tuple, Optional
+from typing import List, Dict, Tuple
 
 # Move permutation tables (immutable tuples for performance)
 MOVES: Dict[str, Tuple[int, ...]] = {
