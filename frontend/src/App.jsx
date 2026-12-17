@@ -154,6 +154,7 @@ export default function App({ routeView = "home" }) {
     recordSessionComplete
   } = useCubeStore();
 
+  const coachAvailable = runtimeInfo.connectionState === "online" && runtimeInfo.live.enabled;
   const showLiveWorkspace = routeView === "live" || storeSessionActive;
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
   const [micLevel, setMicLevel] = useState(0);
@@ -391,11 +392,14 @@ export default function App({ routeView = "home" }) {
   }
 
   function startSession() {
+    if (!coachAvailable) {
+      navigate("/part-1/live");
+      return;
+    }
     setDrill(null);
     resetSessionUiState();
     setSessionActive(true);
     navigate("/part-1/live");
-    toast.success("Live coaching launched");
   }
 
   async function endSession() {
@@ -610,8 +614,9 @@ export default function App({ routeView = "home" }) {
                   </div>
                 </div>
                 <p className="max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-                  Start a session to use your camera and microphone, or return to Practice for
-                  offline turns and guided drills.
+                  {coachAvailable || storeSessionActive
+                    ? "Live coaching uses your camera and microphone."
+                    : "Live coaching is unavailable. Open Practice for offline turns and guided drills, or retry the connection."}
                 </p>
                 <AppNavigation />
               </div>
@@ -621,7 +626,7 @@ export default function App({ routeView = "home" }) {
                 {!storeSessionActive ? (
                   <button type="button" onClick={startSession} className="surface-button-primary">
                     <FiPlay className="h-4 w-4" />
-                    Start session
+                    {coachAvailable ? "Start session" : "Retry connection"}
                   </button>
                 ) : null}
                 <button
