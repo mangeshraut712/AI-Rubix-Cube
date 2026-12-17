@@ -1,4 +1,4 @@
-# AI Rubik's Tutor
+# Cubey · Cube Practice and Solver
 
 <p align="center">
   <strong>Two Rubik's Cube products in one monorepo: a realtime Gemini tutor and a deterministic 2x2 solver lab.</strong>
@@ -35,6 +35,10 @@
   ·
   <a href="#deployment">Deployment</a>
 </p>
+
+Try a scramble and reset it before comparing solver moves. Offline practice works independently of the live coaching service.
+
+[Practice interface](frontend/src) · [2×2 solver](frontend/public/legacy-2x2-solver) · [Browser tests](tests/tester-army)
 
 ## Overview
 
