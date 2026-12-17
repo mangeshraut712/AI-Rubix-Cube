@@ -1463,7 +1463,12 @@
       @media (max-width: 768px), (pointer: coarse) {
         button, select, .header-actions a { min-width: 44px; min-height: 44px; }
       }
+      /* Keep touch controls in bounds for every frame, including delayed entry. */
+      @media (max-width: 768px) {
+        .animate-slide-in-left, .animate-slide-in-right { animation-name: fadeIn; }
+      }
       @media (prefers-reduced-motion: reduce) {
+        [class*="animate-"]:not(.animate-pulse) { opacity: 1; }
         *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
       }
     </style>
