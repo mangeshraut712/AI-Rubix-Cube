@@ -35,6 +35,21 @@ test('375px controls and open help hit targets are at least 44px and contained',
 test('1440px desktop remains compact and without overflow',async({app,browser})=>{
  await app.open('/');await browser.setViewport({width:1440,height:900});
  expect(await browser.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ // Sample the delayed entrance at its first frame, even on slow runners.
+ const widths = await browser.evaluate(() => {
+  const panel = document.querySelector<HTMLElement>('.delay-300')!;
+  const animation = panel.getAnimations()[0];
+  if (!animation?.effect) return [document.documentElement.scrollWidth];
+  const before = animation.currentTime;
+  const delay = animation.effect.getTiming().delay;
+  const samples = [0, 100, 300, 600].map(offset => {
+   animation.currentTime = delay + offset;
+   return document.documentElement.scrollWidth;
+  });
+  animation.currentTime = before;
+  return samples;
+ });
+ for (const width of widths) expect(width).toBeLessThanOrEqual(1440);
  const sizes=await browser.evaluate(()=>({help:document.getElementById('helpBtn').getBoundingClientRect().width,move:document.querySelector('.move-btn').getBoundingClientRect().height,select:document.getElementById('algorithm').getBoundingClientRect().height}));
  expect(sizes.help).toBe(36);expect(sizes.move).toBe(40);expect(sizes.select).toBe(40);
  await app.screenshot('touch-1440-desktop');
