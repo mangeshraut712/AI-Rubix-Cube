@@ -1471,6 +1471,20 @@
         [class*="animate-"]:not(.animate-pulse) { opacity: 1; }
         *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
       }
+
+      /* Use the same board, boundaries and focus treatment as 3×3 practice. */
+      body { background: #f4f6fa; }
+      .dark body { background: #101827; }
+      body::before, .header-content::before, .card::before, .modal::before { display: none; }
+      .header-content, .card, .modal {
+        border-radius: 12px;
+        background: white;
+        border: 1px solid #dce1ea;
+        box-shadow: none;
+        backdrop-filter: none;
+      }
+      .dark :is(.header-content, .card, .modal) { background: #18243a; border-color: #34445d; }
+      :focus-visible { outline: 3px solid #527ae5; outline-offset: 3px; }
     </style>
 
     <script>

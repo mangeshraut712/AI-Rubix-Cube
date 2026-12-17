@@ -547,3 +547,13 @@ select {
     scroll-behavior: auto !important;
   }
 }
+
+/* Match the practice board in live coaching and multiplayer. */
+body { background: #f4f6fa; }
+.dark body { background: #101827; }
+.surface-panel, .surface-panel--muted { border: 1px solid #dce1ea; background: white; border-radius: 12px; box-shadow: none; backdrop-filter: none; }
+.dark .surface-panel { background: #18243a; border-color: #34445d; box-shadow: none; }
+.surface-panel::before { display: none; }
+.surface-panel h1 { letter-spacing: -.04em; text-wrap: balance; }
+.surface-panel .brand-wordmark { margin-right: .28em; }
+.surface-kicker { font: 600 .75rem ui-monospace, monospace; letter-spacing: .09em; }
