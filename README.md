@@ -495,3 +495,5 @@ The license excludes personal content, photos, resumes, branding, logos, dataset
 ## Local 2×2 solver checks
 
 From the repository root run `npm ci`, `npx playwright install chromium`, `npm run build`, then `npm run test:tester-army`. This builds an isolated copy of the 2×2 lab for local checks. The production 3×3 app and Pages build remain in `frontend/`. See [the local suite](docs/TESTER_ARMY.md) for coverage. Part 1 and Part 2 contain the original Python exercises used by those checks.
+
+[Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
