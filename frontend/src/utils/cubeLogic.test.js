@@ -62,6 +62,29 @@ describe("cubeLogic", () => {
     }
   );
 
+  it.each([{ moves: undefined }, { moves: null }, { moves: [] }])(
+    "clones the solved cube for a missing or empty scramble",
+    ({ moves }) => {
+      const solved = createSolvedCubeState();
+      const result = applyScrambleToState(solved, moves);
+      expect(result).toEqual(solved);
+      expect(result).not.toBe(solved);
+      expect(result.U[0]).not.toBe(solved.U[0]);
+    }
+  );
+
+  it.each(["u", " U "])(
+    "changes a cancelling final turn regardless of case or surrounding whitespace",
+    (lastMove) => {
+      const solved = createSolvedCubeState();
+      const moves = ["U'", lastMove];
+      const result = applyScrambleToState(solved, moves);
+      expect(result).not.toEqual(solved);
+      expect(result).toEqual(applySequence(["U'", "R"]));
+      expect(solved).toEqual(createSolvedCubeState());
+    }
+  );
+
   it("keeps a sampled scramble unchanged when it is already unsolved", () => {
     const moves = Array(19).fill("U").concat("R'");
     const solved = createSolvedCubeState();
