@@ -242,7 +242,7 @@ export function applyMovesToState(state, moves) {
 
 /** Apply a non-empty scramble to a solved cube, replacing a cancelling last turn. */
 export function applyScrambleToState(solvedState, moves) {
-  if (moves.length === 0) return cloneState(solvedState);
+  if (!Array.isArray(moves) || moves.length === 0) return cloneState(solvedState);
 
   const beforeLast = applyMovesToState(solvedState, moves.slice(0, -1));
   const lastMove = moves.at(-1);
@@ -256,5 +256,6 @@ export function applyScrambleToState(solvedState, moves) {
   if (!returnedToSolved) return nextState;
 
   // A different quarter-turn cannot also solve the same preceding state.
-  return applyMoveToState(beforeLast, lastMove === "U" ? "R" : "U");
+  const normalizedLastMove = String(lastMove || "").trim().toUpperCase();
+  return applyMoveToState(beforeLast, normalizedLastMove === "U" ? "R" : "U");
 }
