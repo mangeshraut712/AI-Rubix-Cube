@@ -17,6 +17,9 @@ describe("parseMoveFromTutorText", () => {
     expect(parseMoveFromTutorText("Do R' next.")).toBe("R'");
     expect(parseMoveFromTutorText("Do ‘R’ next.")).toBe("R");
     expect(parseMoveFromTutorText("Do 'R' next.")).toBe("R");
+    expect(parseMoveFromTutorText("Do ‘ R ’ next.")).toBe("R");
+    expect(parseMoveFromTutorText("Do ‘R ’ next.")).toBe("R");
+    expect(parseMoveFromTutorText("Do ' R ' next.")).toBe("R");
     expect(parseMoveFromTutorText("Do R2 next.")).toBe("R2");
     expect(parseMoveFromTutorText("Do U2 next.")).toBe("U2");
   });
