@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { URL as NodeURL } from "node:url";
+import { vi } from "vitest";
 
 await import("../../public/legacy-2x2-solver/cube-core.js");
 await import("../../public/legacy-2x2-solver/solver.js");
@@ -71,6 +72,28 @@ describe("legacy 2x2 cube core", () => {
       const resetState = cubeCore.applyMove(cubeCore.INVERSE_MOVES[move], nextState);
       expect(resetState).toBe(cubeCore.SOLVED_STATE);
     });
+  });
+
+  it.each([
+    { moves: ["R", "L", "R'", "L'", "U", "D", "U'", "D'"], unchanged: false },
+    { moves: ["R", "L", "R'", "L'", "U", "D", "U'", "F"], unchanged: true }
+  ])("keeps an eight-turn scramble unsolved without rerolling", ({ moves, unchanged }) => {
+    let draw = 0;
+    const rand = vi.spyOn(Math, "random").mockImplementation(() => {
+      if (draw >= moves.length) throw new Error("Unexpected additional random draw");
+      return (cubeCore.ALL_MOVES.indexOf(moves[draw++]) + 0.5) / cubeCore.ALL_MOVES.length;
+    });
+    try {
+      const scramble = cubeCore.generateScramble(moves.length);
+      expect(scramble).toHaveLength(moves.length);
+      expect(scramble.every((move, i) => i === 0 || move[0] !== scramble[i - 1][0])).toBe(true);
+      expect(applySequence(cubeCore.SOLVED_STATE, scramble)).not.toBe(cubeCore.SOLVED_STATE);
+      if (unchanged) expect(scramble).toEqual(moves);
+      else expect(scramble.slice(0, -1)).toEqual(moves.slice(0, -1));
+      expect(draw).toBe(moves.length);
+    } finally {
+      rand.mockRestore();
+    }
   });
 
   it("solves representative scrambles with bidirectional BFS", async () => {
