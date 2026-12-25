@@ -8,6 +8,22 @@ describe("parseMoveFromTutorText", () => {
     expect(parseMoveFromTutorText("Do U prime next.")).toBe("U'");
   });
 
+  it("treats a curly apostrophe as prime notation", () => {
+    expect(parseMoveFromTutorText("Now do R’, turn the right face counterclockwise.")).toBe("R'");
+    expect(parseMoveFromTutorText("Do U’ next.")).toBe("U'");
+  });
+
+  it("keeps nearby prime, quoted-face, and double-move cases unchanged", () => {
+    expect(parseMoveFromTutorText("Do R' next.")).toBe("R'");
+    expect(parseMoveFromTutorText("Do ‘R’ next.")).toBe("R");
+    expect(parseMoveFromTutorText("Do 'R' next.")).toBe("R");
+    expect(parseMoveFromTutorText("Do ‘ R ’ next.")).toBe("R");
+    expect(parseMoveFromTutorText("Do ‘R ’ next.")).toBe("R");
+    expect(parseMoveFromTutorText("Try R ' U' next.")).toBe("R'");
+    expect(parseMoveFromTutorText("Do R2 next.")).toBe("R2");
+    expect(parseMoveFromTutorText("Do U2 next.")).toBe("U2");
+  });
+
   it("keeps double turns", () => {
     expect(parseMoveFromTutorText("Do U2, a double turn of the top face.")).toBe("U2");
     expect(parseMoveFromTutorText("Turn F twice.")).toBe("F2");

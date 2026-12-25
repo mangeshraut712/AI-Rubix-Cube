@@ -716,6 +716,7 @@ wss.on("connection", async (ws, req) => {
     gemini.onTextResponse((text) => {
       const normalizedText = String(text || "")
         .toLowerCase()
+        .replace(/[‘’]/g, "'")
         .replace(/[^a-z0-9\s']/g, " ")
         .replace(/\s+/g, " ")
         .trim();

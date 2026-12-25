@@ -55,4 +55,14 @@ describe("GeminiLiveClient text turns", () => {
 
     expect(seen).toEqual(["Do R now, turn the right face clockwise.", "Now do U prime."]);
   });
+
+  it("keeps a curly-prime turn after the matching clockwise face", async () => {
+    const { seen } = await start();
+
+    live.callbacks.onmessage(turn("Do R next."));
+    live.callbacks.onmessage(turn("Do R’ next."));
+    live.callbacks.onmessage(turn("Do R' next."));
+
+    expect(seen).toEqual(["Do R next.", "Do R’ next."]);
+  });
 });
