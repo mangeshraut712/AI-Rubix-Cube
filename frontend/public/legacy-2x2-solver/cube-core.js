@@ -233,6 +233,17 @@
       lastMove = nextMove;
     }
 
+    // Opposite faces can commute, so a legal sequence may cancel to solved.
+    if (
+      scramble.length &&
+      isSolved(scramble.reduce((state, move) => applyMove(move, state), SOLVED_STATE))
+    ) {
+      const previousMove = scramble.at(-2);
+      scramble[scramble.length - 1] = ALL_MOVES.find(
+        (move) => move !== lastMove && (!previousMove || move[0] !== previousMove[0])
+      );
+    }
+
     return scramble;
   }
 
