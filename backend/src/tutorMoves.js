@@ -24,7 +24,7 @@ export function parseMoveFromTutorText(text) {
   const notation = text.replace(quotedMoves, (_, straight, curly) => `"${straight ?? curly}"`);
 
   const pattern = new RegExp(
-    `(?<!['’])\\b(${FACE})(?:\\s*(2|'|prime|counter[- ]?clockwise|double|twice|clockwise))?(?![A-Za-z0-9]|-[A-Za-z]{2})`,
+    `(?<!['’])\\b(${FACE})(?:\\s*(2|'|’|prime|counter[- ]?clockwise|double|twice|clockwise))?(?![A-Za-z0-9]|-[A-Za-z]{2})`,
     "i"
   );
   const match = notation.match(pattern);
@@ -35,7 +35,12 @@ export function parseMoveFromTutorText(text) {
   const face = match[1].toUpperCase();
   const modifier = String(match[2] || "").toLowerCase();
 
-  if (modifier === "'" || modifier === "prime" || modifier.replace(/\s+/g, "").startsWith("counter")) {
+  if (
+    modifier === "'" ||
+    modifier === "’" ||
+    modifier === "prime" ||
+    modifier.replace(/\s+/g, "").startsWith("counter")
+  ) {
     return `${face}'`;
   }
 
