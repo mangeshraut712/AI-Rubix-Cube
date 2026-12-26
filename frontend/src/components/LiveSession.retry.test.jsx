@@ -1,10 +1,13 @@
 import { createRef } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { requestMediaStream, startPcmCapture } from "../utils/webrtcHelpers";
 import LiveSession from "./LiveSession";
 
 vi.mock("../utils/webrtcHelpers", () => ({
-  requestMediaStream: async () => { throw new Error("No camera in fixture"); }
+  requestMediaStream: vi.fn(async () => { throw new Error("No camera in fixture"); }),
+  startPcmCapture: vi.fn(() => ({ stop: vi.fn() })),
+  captureVideoFrame: () => null
 }));
 
 afterEach(() => {
@@ -14,7 +17,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function start() {
+async function start(expected = 1) {
   vi.useFakeTimers();
   vi.spyOn(console, "error").mockImplementation(() => {});
   const sockets = [];
@@ -36,7 +39,7 @@ async function start() {
   await act(async () => {
     render(<LiveSession ref={ref} active onStatusChange={status} />);
   });
-  expect(sockets).toHaveLength(1);
+  expect(sockets).toHaveLength(expected);
   return { ref, sockets, status };
 }
 
@@ -62,4 +65,21 @@ it("still retries a genuine connection loss once", async () => {
     vi.advanceTimersByTime(1000);
   });
   expect(sockets).toHaveLength(2);
+});
+
+it.each(["end", "unmount", "retry"])("stops media arriving after %s", async action => {
+  let grant;
+  const stop = vi.fn();
+  requestMediaStream.mockImplementationOnce(() => new Promise(resolve => { grant = resolve; }));
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  const { ref, sockets } = await start(0);
+  await act(async () => {
+    if (action === "end") await ref.current.endSession();
+    if (action === "unmount") cleanup();
+    if (action === "retry") await ref.current.retryConnection();
+    grant({ getTracks: () => [{ stop }] });
+  });
+  expect(stop).toHaveBeenCalledOnce();
+  expect(startPcmCapture).not.toHaveBeenCalled();
+  expect(sockets).toHaveLength(action === "retry" ? 1 : 0);
 });

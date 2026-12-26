@@ -84,6 +84,7 @@ const LiveSession = forwardRef(function LiveSession(
 
   const wsRef = useRef(null);
   const streamRef = useRef(null);
+  const mediaGeneration = useRef(0);
   const frameIntervalRef = useRef(null);
   const reconnectTimerRef = useRef(null);
   const reconnectAttemptRef = useRef(0);
@@ -427,15 +428,27 @@ const LiveSession = forwardRef(function LiveSession(
     };
   }
 
-  async function startMedia() {
+  async function startSession(generation) {
+    if (!active || unmountedRef.current || generation !== mediaGeneration.current) return;
+    await startMedia(generation);
+    if (generation === mediaGeneration.current) setupWebSocket();
+  }
+
+  async function startMedia(generation) {
     try {
       setHasVideoPreview(false);
       const stream = await requestMediaStream();
+      // Permission can arrive after End, unmount, or a newer retry.
+      if (generation !== mediaGeneration.current) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
       streamRef.current = stream;
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
+        if (generation !== mediaGeneration.current) return;
         setHasVideoPreview(true);
       }
 
@@ -509,6 +522,7 @@ const LiveSession = forwardRef(function LiveSession(
 
       setPermissionError("");
     } catch (error) {
+      if (generation !== mediaGeneration.current) return;
       console.error("[LiveSession] media permission denied", error);
       const message =
         "Camera/Microphone permission denied. Please allow access and restart session.";
@@ -520,6 +534,7 @@ const LiveSession = forwardRef(function LiveSession(
   }
 
   async function cleanupMediaAndSocket() {
+    const generation = ++mediaGeneration.current;
     if (reconnectTimerRef.current) {
       clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
@@ -548,21 +563,11 @@ const LiveSession = forwardRef(function LiveSession(
       }
     }
 
-    if (audioCaptureRef.current) {
-      await audioCaptureRef.current.stop();
-      audioCaptureRef.current = null;
-    }
-
+    const capture = audioCaptureRef.current;
+    audioCaptureRef.current = null;
     stopAudioPlayback();
-
-    if (playbackContextRef.current) {
-      try {
-        await playbackContextRef.current.close();
-      } catch (error) {
-        console.warn("[LiveSession] playback context close warning", error);
-      }
-      playbackContextRef.current = null;
-    }
+    const playback = playbackContextRef.current;
+    playbackContextRef.current = null;
 
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
@@ -578,6 +583,17 @@ const LiveSession = forwardRef(function LiveSession(
     setHasVideoPreview(false);
     emitMicLevel(0);
     updateTutorSpeakingState(false);
+
+    // Only release the resources detached above, never a newer session's.
+    if (capture) await capture.stop();
+    if (playback) {
+      try {
+        await playback.close();
+      } catch (error) {
+        console.warn("[LiveSession] playback context close warning", error);
+      }
+    }
+    return generation;
   }
 
   useImperativeHandle(ref, () => ({
@@ -643,14 +659,13 @@ const LiveSession = forwardRef(function LiveSession(
       wsCandidatesRef.current = wsUrls();
       wsTargetRef.current = "";
       setPermissionError("");
-      await cleanupMediaAndSocket();
-      await startMedia();
-      setupWebSocket();
+      const generation = await cleanupMediaAndSocket();
+      await startSession(generation);
     },
 
     async endSession() {
-      await cleanupMediaAndSocket();
-      emitStatus("disconnected");
+      const generation = await cleanupMediaAndSocket();
+      if (generation === mediaGeneration.current) emitStatus("disconnected");
     }
   }));
 
@@ -669,10 +684,7 @@ const LiveSession = forwardRef(function LiveSession(
       };
     }
 
-    (async () => {
-      await startMedia();
-      setupWebSocket();
-    })();
+    void startSession(mediaGeneration.current);
 
     return () => {
       unmountedRef.current = true;
