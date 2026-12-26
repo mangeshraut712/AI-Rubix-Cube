@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import App from "../App";
 import { useCubeStore } from "../store/cubeStore";
@@ -46,6 +46,16 @@ describe("3×3 practice", () => {
     fireEvent.keyDown(window, { key: "2" });
     fireEvent.keyDown(window, { key: "u" });
     expect(cube()).toEqual(applyMovesToState(initial, ["R", "U2"]));
+  });
+
+  it("preserves a pending double turn when the same cube is echoed back", () => {
+    const initial = cube();
+    fireEvent.keyDown(window, { key: "2" });
+    act(() => useCubeStore.getState().setCubeState(structuredClone(initial)));
+    fireEvent.keyDown(window, { key: "r" });
+
+    expect(useCubeStore.getState().moveHistory[0].move).toBe("R2");
+    expect(cube()).toEqual(applyMovesToState(initial, ["R2"]));
   });
 
   it("mixes face clicks and keyboard turns, including doubles, without breaking undo", () => {

@@ -37,10 +37,13 @@ export function useKeyboardShortcuts({
   const store = useCubeStore();
   const pendingDoubleRef = useRef(false);
 
-  // A click can reset the cube or start a drill without another keydown.
+  // Reset, scramble and drill setup replace both stacks, even on a fresh cube.
+  // A server echo replaces only the cube and must not interrupt a double turn.
   useEffect(() => {
-    pendingDoubleRef.current = false;
-  }, [store.cubeState]);
+    if (store.moveHistory.length === 0 && store.redoStack.length === 0) {
+      pendingDoubleRef.current = false;
+    }
+  }, [store.moveHistory, store.redoStack]);
 
   const handleKeyDown = useCallback(
     (event) => {
