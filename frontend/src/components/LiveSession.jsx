@@ -132,9 +132,10 @@ const LiveSession = forwardRef(function LiveSession(
 
   function sendJson(payload) {
     if (wsRef.current?.readyState !== WebSocket.OPEN) {
-      return;
+      return false;
     }
     wsRef.current.send(JSON.stringify(payload));
+    return true;
   }
 
   function updateTutorSpeakingState(flag) {
@@ -608,15 +609,15 @@ const LiveSession = forwardRef(function LiveSession(
 
     sendUserText(text) {
       const trimmed = String(text || "").trim();
-      if (!trimmed) {
-        return;
+      if (!trimmed || !sendJson({ type: "user_text", text: trimmed })) {
+        return false;
       }
       emitTranscriptEntry({
         speaker: "user",
         text: trimmed,
         ts: new Date().toISOString()
       });
-      sendJson({ type: "user_text", text: trimmed });
+      return true;
     },
 
     solvePreview() {

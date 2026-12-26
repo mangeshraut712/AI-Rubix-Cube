@@ -83,6 +83,8 @@ What it does:
 - supports hints, auto-solve, challenge mode, and multiplayer
 - exposes runtime health and connection metadata to the frontend
 
+Ask Cubey accepts questions up to 1,200 characters after trimming surrounding whitespace. Sending a suggested question leaves your draft in the field. If the connection closes before you send, retry the draft after reconnecting.
+
 Keyboard controls in the Part 1 workspace:
 
 - `U D L R F B` turn that face. Hold `Shift` for a counterclockwise turn, or press `2` and then the face key for a double turn.

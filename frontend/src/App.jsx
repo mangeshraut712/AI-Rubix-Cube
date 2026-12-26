@@ -45,6 +45,9 @@ const StatusBar = lazy(() => import("./components/StatusBar.jsx"));
 const Tutorial = lazy(() => import("./components/Tutorial.jsx"));
 const TutorOverlay = lazy(() => import("./components/TutorOverlay.jsx"));
 
+// Match UserTextMessageSchema in backend/src/server.js.
+const MAX_USER_TEXT_CHARS = 1200;
+
 function normalizeTranscriptText(text) {
   return String(text || "")
     .toLowerCase()
@@ -513,19 +516,14 @@ export default function App({ routeView = "home" }) {
     toast(next ? "Challenge mode enabled" : "Challenge mode disabled");
   }
 
-  function sendPrompt(text) {
-    const trimmed = String(text || "").trim();
-    if (!trimmed) {
-      return;
-    }
-
-    sessionRef.current?.sendUserText?.(trimmed);
-    setPromptInput("");
-  }
+  const trimmedPrompt = promptInput.trim();
+  const promptTooLong = Array.from(trimmedPrompt).length > MAX_USER_TEXT_CHARS;
 
   function handlePromptSubmit(event) {
     event.preventDefault();
-    sendPrompt(promptInput);
+    if (trimmedPrompt && !promptTooLong && sessionRef.current?.sendUserText(trimmedPrompt)) {
+      setPromptInput("");
+    }
   }
 
   function handleCloseMultiplayer() {
@@ -852,6 +850,8 @@ export default function App({ routeView = "home" }) {
                         <input
                           type="text"
                           value={promptInput}
+                          aria-invalid={promptTooLong}
+                          aria-describedby={promptTooLong ? "prompt-limit" : undefined}
                           onChange={(event) => setPromptInput(event.target.value)}
                           disabled={!sessionReady}
                           placeholder={
@@ -864,19 +864,25 @@ export default function App({ routeView = "home" }) {
                         <button
                           type="submit"
                           className="surface-button-primary"
-                          disabled={!sessionReady}
+                          disabled={!sessionReady || promptTooLong}
                         >
                           Send
                           <FiArrowRight className="h-4 w-4" />
                         </button>
                       </div>
 
+                      {promptTooLong && (
+                        <p id="prompt-limit" role="alert" className="text-sm text-rose-700">
+                          Shorten your question to {MAX_USER_TEXT_CHARS} characters or fewer.
+                        </p>
+                      )}
+
                       <div className="flex flex-wrap gap-2">
                         {SESSION_PROMPTS.map((prompt) => (
                           <button
                             key={prompt}
                             type="button"
-                            onClick={() => sendPrompt(prompt)}
+                            onClick={() => sessionRef.current?.sendUserText(prompt)}
                             disabled={!sessionReady}
                             className="surface-chip disabled:cursor-not-allowed disabled:opacity-50"
                           >
