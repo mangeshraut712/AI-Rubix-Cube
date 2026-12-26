@@ -35,6 +35,19 @@ describe("3×3 practice", () => {
     expect(screen.getByText("3D canvas")).toHaveAttribute("data-turn", "");
   });
 
+  it.each(["Reset cube", "Start drill"])("clears a pending double turn on %s", (action) => {
+    fireEvent.keyDown(window, { key: "2" });
+    click(action);
+    const initial = cube();
+    fireEvent.keyDown(button("R Right"), { key: "r" });
+    expect(useCubeStore.getState().moveHistory[0].move).toBe("R");
+    expect(cube()).toEqual(applyMovesToState(initial, ["R"]));
+
+    fireEvent.keyDown(window, { key: "2" });
+    fireEvent.keyDown(window, { key: "u" });
+    expect(cube()).toEqual(applyMovesToState(initial, ["R", "U2"]));
+  });
+
   it("mixes face clicks and keyboard turns, including doubles, without breaking undo", () => {
     click("Double");
     click("R2 Right");

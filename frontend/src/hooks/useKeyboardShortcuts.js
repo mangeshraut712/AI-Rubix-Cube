@@ -37,6 +37,11 @@ export function useKeyboardShortcuts({
   const store = useCubeStore();
   const pendingDoubleRef = useRef(false);
 
+  // A click can reset the cube or start a drill without another keydown.
+  useEffect(() => {
+    pendingDoubleRef.current = false;
+  }, [store.cubeState]);
+
   const handleKeyDown = useCallback(
     (event) => {
       const tag = event.target?.tagName;
