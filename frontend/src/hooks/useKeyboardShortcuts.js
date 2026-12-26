@@ -4,6 +4,7 @@
  */
 import { useEffect, useCallback, useRef } from "react";
 import { useCubeStore } from "../store/cubeStore";
+import { FACE_ORDER } from "../utils/cubeColors";
 
 const MOVE_KEYS = {
   u: "U",
@@ -36,6 +37,26 @@ export function useKeyboardShortcuts({
 }) {
   const store = useCubeStore();
   const pendingDoubleRef = useRef(false);
+
+  // Invalidate synchronously, even if several store updates precede the next render.
+  useEffect(() => {
+    return useCubeStore.subscribe((next, previous) => {
+      if (!pendingDoubleRef.current) return;
+
+      // A reset can replace history without changing stickers. Conversely a session
+      // can send new stickers without changing history, or echo faces in any order.
+      if (
+        next.moveHistory !== previous.moveHistory ||
+        next.redoStack !== previous.redoStack ||
+        (next.cubeState !== previous.cubeState &&
+          FACE_ORDER.some(
+            (face) => JSON.stringify(next.cubeState[face]) !== JSON.stringify(previous.cubeState[face])
+          ))
+      ) {
+        pendingDoubleRef.current = false;
+      }
+    });
+  }, []);
 
   const handleKeyDown = useCallback(
     (event) => {
