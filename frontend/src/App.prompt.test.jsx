@@ -80,9 +80,9 @@ it("sends a suggestion without losing the question being edited", async () => {
   expect(input).toHaveValue("");
 });
 
-it("retains an oversized draft until it fits the server limit", async () => {
+it.each(["R", "🧩"])("counts the limit in Unicode code points for %s", async (character) => {
   const { input, type, send, sent } = await connect();
-  const limit = "R".repeat(1200);
+  const limit = character.repeat(1200);
   type(limit + "U");
   send();
   expect(sent).toEqual([]);

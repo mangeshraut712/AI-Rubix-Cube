@@ -517,7 +517,7 @@ export default function App({ routeView = "home" }) {
   }
 
   const trimmedPrompt = promptInput.trim();
-  const promptTooLong = trimmedPrompt.length > MAX_USER_TEXT_CHARS;
+  const promptTooLong = Array.from(trimmedPrompt).length > MAX_USER_TEXT_CHARS;
 
   function handlePromptSubmit(event) {
     event.preventDefault();
