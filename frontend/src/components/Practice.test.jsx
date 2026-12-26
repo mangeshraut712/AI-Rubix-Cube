@@ -51,11 +51,36 @@ describe("3×3 practice", () => {
   it("preserves a pending double turn when the same cube is echoed back", () => {
     const initial = cube();
     fireEvent.keyDown(window, { key: "2" });
-    act(() => useCubeStore.getState().setCubeState(structuredClone(initial)));
+    const echo = Object.fromEntries(Object.entries(structuredClone(initial)).reverse());
+    act(() => useCubeStore.getState().setCubeState(echo));
     fireEvent.keyDown(window, { key: "r" });
 
     expect(useCubeStore.getState().moveHistory[0].move).toBe("R2");
     expect(cube()).toEqual(applyMovesToState(initial, ["R2"]));
+  });
+
+  it.each([
+    ["F Front", []],
+    ["Undo", ["F Front"]],
+    ["Redo", ["F Front", "Undo"]],
+    ["Restart drill", ["Start drill"]]
+  ])("clears a pending double turn after clicking %s", (action, setup) => {
+    setup.forEach(click);
+    fireEvent.keyDown(window, { key: "2" });
+    click(action);
+    const initial = cube();
+    fireEvent.keyDown(window, { key: "r" });
+    expect(useCubeStore.getState().moveHistory.at(-1).move).toBe("R");
+    expect(cube()).toEqual(applyMovesToState(initial, ["R"]));
+  });
+
+  it("clears a pending double turn when a session sends changed stickers", () => {
+    const updated = applyMovesToState(cube(), ["U"]);
+    fireEvent.keyDown(window, { key: "2" });
+    act(() => useCubeStore.getState().setCubeState(updated));
+    fireEvent.keyDown(window, { key: "r" });
+    expect(useCubeStore.getState().moveHistory[0].move).toBe("R");
+    expect(cube()).toEqual(applyMovesToState(updated, ["R"]));
   });
 
   it("mixes face clicks and keyboard turns, including doubles, without breaking undo", () => {
