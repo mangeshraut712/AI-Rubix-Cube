@@ -36,11 +36,12 @@ async function start(expected = 1) {
   vi.stubGlobal("WebSocket", Socket);
   const ref = createRef();
   const status = vi.fn();
+  const error = vi.fn();
   await act(async () => {
-    render(<LiveSession ref={ref} active onStatusChange={status} />);
+    render(<LiveSession ref={ref} active onStatusChange={status} onError={error} />);
   });
   expect(sockets).toHaveLength(expected);
-  return { ref, sockets, status };
+  return { ref, sockets, status, error };
 }
 
 it("ignores a delayed close from the socket replaced by a manual retry", async () => {
@@ -82,4 +83,24 @@ it.each(["end", "unmount", "retry"])("stops media arriving after %s", async acti
   expect(stop).toHaveBeenCalledOnce();
   expect(startPcmCapture).not.toHaveBeenCalled();
   expect(sockets).toHaveLength(action === "retry" ? 1 : 0);
+});
+
+it.each(["resolve", "reject"])("ignores a retired audio resume that will %s", async outcome => {
+  const { ref, sockets, error } = await start();
+  let finish;
+  vi.spyOn(window.AudioContext.prototype, "resume").mockImplementation(() =>
+    new Promise((resolve, reject) => {
+      finish = outcome === "resolve" ? resolve : () => reject(new Error("retired"));
+    })
+  );
+  await act(async () => {
+    const pending = sockets[0].onmessage({
+      data: JSON.stringify({ type: "audio_response", data: "AA==" })
+    });
+    await ref.current.endSession();
+    error.mockClear();
+    finish();
+    await pending;
+  });
+  expect(error).not.toHaveBeenCalled();
 });

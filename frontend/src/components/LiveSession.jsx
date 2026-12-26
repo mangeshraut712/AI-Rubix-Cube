@@ -172,11 +172,12 @@ const LiveSession = forwardRef(function LiveSession(
       playbackContextRef.current = new Ctor({ sampleRate: 24000 });
     }
 
-    if (playbackContextRef.current.state === "suspended") {
-      await playbackContextRef.current.resume();
+    const context = playbackContextRef.current;
+    if (context.state === "suspended") {
+      await context.resume();
     }
 
-    return playbackContextRef.current;
+    return context;
   }
 
   /**
@@ -185,9 +186,10 @@ const LiveSession = forwardRef(function LiveSession(
    * This eliminates the gaps/pops that caused the broken voice.
    */
   async function enqueueAudio(base64Audio, mimeType) {
+    const generation = playbackGenerationRef.current;
     try {
       const audioContext = await ensurePlaybackContext();
-      const generation = playbackGenerationRef.current;
+      if (generation !== playbackGenerationRef.current) return;
       const arrayBuffer = base64ToArrayBuffer(base64Audio);
       let decoded;
 
@@ -255,6 +257,7 @@ const LiveSession = forwardRef(function LiveSession(
         }, 200);
       }
     } catch (error) {
+      if (generation !== playbackGenerationRef.current) return;
       console.error("[LiveSession] enqueueAudio failed", error);
       emitError("Audio playback decode failed.");
     }
