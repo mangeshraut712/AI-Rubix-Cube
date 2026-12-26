@@ -139,20 +139,22 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => doMove(btn.dataset.move));
   });
 
-  // Help modal
-  document.getElementById("helpBtn").addEventListener("click", () => {
-    document.getElementById("helpModal").classList.add("visible");
-    document.getElementById("closeHelpBtn").focus();
-  });
+  const help = document.getElementById("helpModal");
+  const helpButton = document.getElementById("helpBtn");
+  const closeButton = document.getElementById("closeHelpBtn");
+  const background = document.querySelectorAll("body > header, body > main");
 
-  document.getElementById("closeHelpBtn").addEventListener("click", () => {
-    document.getElementById("helpModal").classList.remove("visible");
-  });
+  function setHelpOpen(open) {
+    help.classList.toggle("visible", open);
+    for (const section of background) section.inert = open;
+    const target = open ? closeButton : helpButton;
+    target.focus({ preventScroll: true });
+  }
 
-  document.getElementById("helpModal").addEventListener("click", (e) => {
-    if (e.target.id === "helpModal") {
-      document.getElementById("helpModal").classList.remove("visible");
-    }
+  helpButton.addEventListener("click", () => setHelpOpen(true));
+  closeButton.addEventListener("click", () => setHelpOpen(false));
+  help.addEventListener("click", (e) => {
+    if (e.target === help) setHelpOpen(false);
   });
 
   window.addEventListener("storage", (event) => {
@@ -165,19 +167,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && document.getElementById("helpModal").classList.contains("visible")) {
-      document.getElementById("helpModal").classList.remove("visible");
-      document.getElementById("helpBtn").focus();
+    if (help.classList.contains("visible")) {
+      if (e.key === "Escape") {
+        setHelpOpen(false);
+      } else if (e.key === "Tab") {
+        const controls = Array.from(help.querySelectorAll(
+          "a[href], button, input, select, textarea, [tabindex], [contenteditable=true]"
+        )).filter((item) =>
+          item.tabIndex >= 0 && !item.matches(":disabled") &&
+          !item.closest("[inert]") && item.getClientRects().length > 0 &&
+          getComputedStyle(item).visibility === "visible"
+        );
+        // Leave interior navigation to the browser. Only wrap at a boundary.
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        // A pointer click on the title can leave focus on the document body.
+        const active = document.activeElement;
+        if (first && (!help.contains(active) || active === (e.shiftKey ? first : last))) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
       return;
     }
     if (e.key.startsWith("Arrow") && !cubeEngine.camera) return;
     const tag = e.target?.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A") {
-      return;
-    }
-
-    const helpOpen = document.getElementById("helpModal").classList.contains("visible");
-    if (helpOpen) {
       return;
     }
 
@@ -196,8 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
         break;
       case "h":
       case "?":
-        document.getElementById("helpModal").classList.add("visible");
-        document.getElementById("closeHelpBtn").focus();
+        setHelpOpen(true);
         break;
       case "arrowleft":
         cubeEngine.camera.position.x -= 0.5;
@@ -378,14 +392,17 @@ function updateUI() {
 
   document.getElementById("stateDisplay").textContent = state;
 
-  const s = state;
-  const c = (ch) => `<span class="${ch}">${ch}</span>`;
-  document.getElementById("asciiCube").innerHTML = `      ${c(s[0])} ${c(s[1])}
-      ${c(s[2])} ${c(s[3])}
- ${c(s[16])} ${c(s[17])}  ${c(s[8])} ${c(s[9])}  ${c(s[4])} ${c(s[5])}  ${c(s[20])} ${c(s[21])}
- ${c(s[18])} ${c(s[19])}  ${c(s[10])} ${c(s[11])}  ${c(s[6])} ${c(s[7])}  ${c(s[22])} ${c(s[23])}
-      ${c(s[12])} ${c(s[13])}
-      ${c(s[14])} ${c(s[15])}`;
+  const c = (index) => {
+    const face = window.CubeCore2x2.FACE_ORDER[Math.floor(index / 4)];
+    const ch = state[index];
+    return `<span data-position="${face}${index % 4}" class="${ch}">${ch}</span>`;
+  };
+  document.getElementById("asciiCube").innerHTML = `      ${c(0)} ${c(1)}
+      ${c(2)} ${c(3)}
+ ${c(16)} ${c(17)}  ${c(8)} ${c(9)}  ${c(4)} ${c(5)}  ${c(20)} ${c(21)}
+ ${c(18)} ${c(19)}  ${c(10)} ${c(11)}  ${c(6)} ${c(7)}  ${c(22)} ${c(23)}
+      ${c(12)} ${c(13)}
+      ${c(14)} ${c(15)}`;
 }
 
 function setStatus(msg, type) {
