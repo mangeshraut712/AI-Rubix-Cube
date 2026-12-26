@@ -260,7 +260,7 @@ const LiveSession = forwardRef(function LiveSession(
   }
 
   function setupWebSocket() {
-    if (unmountedRef.current || !active) {
+    if (unmountedRef.current || !active || wsRef.current) {
       return;
     }
 
@@ -280,12 +280,14 @@ const LiveSession = forwardRef(function LiveSession(
     socket.binaryType = "arraybuffer";
 
     socket.onopen = () => {
+      if (wsRef.current !== socket) return;
       reconnectAttemptRef.current = 0;
       emitStatus("connected");
       emitError("");
     };
 
     socket.onmessage = async (event) => {
+      if (wsRef.current !== socket) return;
       if (typeof event.data !== "string") {
         return;
       }
@@ -390,6 +392,7 @@ const LiveSession = forwardRef(function LiveSession(
     };
 
     socket.onerror = (event) => {
+      if (wsRef.current !== socket) return;
       console.error("[LiveSession] websocket error", event);
       emitError(
         `WebSocket connection error. Ensure backend is running and reachable at ${wsTargetRef.current}.`
@@ -397,6 +400,8 @@ const LiveSession = forwardRef(function LiveSession(
     };
 
     socket.onclose = () => {
+      if (wsRef.current !== socket) return;
+      wsRef.current = null;
       emitStatus("disconnected");
       stopAudioPlayback();
 
@@ -525,21 +530,27 @@ const LiveSession = forwardRef(function LiveSession(
       frameIntervalRef.current = null;
     }
 
-    if (audioCaptureRef.current) {
-      await audioCaptureRef.current.stop();
-      audioCaptureRef.current = null;
-    }
-
-    if (wsRef.current) {
+    // Retire the socket before close events or asynchronous media cleanup can run.
+    const socket = wsRef.current;
+    wsRef.current = null;
+    if (socket) {
       try {
-        if (wsRef.current.readyState === WebSocket.OPEN) {
-          wsRef.current.send(JSON.stringify({ type: "end_session" }));
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: "end_session" }));
         }
-        wsRef.current.close();
+      } catch (error) {
+        console.warn("[LiveSession] end session warning", error);
+      }
+      try {
+        socket.close();
       } catch (error) {
         console.warn("[LiveSession] websocket close warning", error);
       }
-      wsRef.current = null;
+    }
+
+    if (audioCaptureRef.current) {
+      await audioCaptureRef.current.stop();
+      audioCaptureRef.current = null;
     }
 
     stopAudioPlayback();
