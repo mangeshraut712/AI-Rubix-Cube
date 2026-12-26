@@ -139,20 +139,23 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => doMove(btn.dataset.move));
   });
 
-  // Help modal
-  document.getElementById("helpBtn").addEventListener("click", () => {
-    document.getElementById("helpModal").classList.add("visible");
-    document.getElementById("closeHelpBtn").focus();
-  });
+  const help = document.getElementById("helpModal");
+  const helpButton = document.getElementById("helpBtn");
+  const closeButton = document.getElementById("closeHelpBtn");
+  const topics = help.querySelector(".modal-body");
+  const background = document.querySelectorAll("body > header, body > main");
 
-  document.getElementById("closeHelpBtn").addEventListener("click", () => {
-    document.getElementById("helpModal").classList.remove("visible");
-  });
+  function setHelpOpen(open) {
+    help.classList.toggle("visible", open);
+    for (const section of background) section.inert = open;
+    const target = open ? closeButton : helpButton;
+    target.focus({ preventScroll: true });
+  }
 
-  document.getElementById("helpModal").addEventListener("click", (e) => {
-    if (e.target.id === "helpModal") {
-      document.getElementById("helpModal").classList.remove("visible");
-    }
+  helpButton.addEventListener("click", () => setHelpOpen(true));
+  closeButton.addEventListener("click", () => setHelpOpen(false));
+  help.addEventListener("click", (e) => {
+    if (e.target === help) setHelpOpen(false);
   });
 
   window.addEventListener("storage", (event) => {
@@ -165,19 +168,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && document.getElementById("helpModal").classList.contains("visible")) {
-      document.getElementById("helpModal").classList.remove("visible");
-      document.getElementById("helpBtn").focus();
+    if (help.classList.contains("visible")) {
+      if (e.key === "Escape") {
+        setHelpOpen(false);
+      } else if (e.key === "Tab") {
+        // Both directions alternate between Close and the scrollable help text.
+        e.preventDefault();
+        const target = document.activeElement === closeButton ? topics : closeButton;
+        target.focus();
+      }
       return;
     }
     if (e.key.startsWith("Arrow") && !cubeEngine.camera) return;
     const tag = e.target?.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A") {
-      return;
-    }
-
-    const helpOpen = document.getElementById("helpModal").classList.contains("visible");
-    if (helpOpen) {
       return;
     }
 
@@ -196,8 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
         break;
       case "h":
       case "?":
-        document.getElementById("helpModal").classList.add("visible");
-        document.getElementById("closeHelpBtn").focus();
+        setHelpOpen(true);
         break;
       case "arrowleft":
         cubeEngine.camera.position.x -= 0.5;

@@ -805,7 +805,9 @@
         font-size: 0.75rem;
         line-height: 1.2;
         white-space: pre;
-        text-align: center;
+        width: max-content;
+        margin-inline: auto;
+        text-align: left;
         color: hsl(var(--muted-foreground));
         padding: 0.75rem;
         background: hsl(var(--muted) / 0.3);
@@ -1806,7 +1808,7 @@
             </svg>
           </button>
         </div>
-        <div class="modal-body">
+        <div class="modal-body" tabindex="0" role="region" aria-label="Help topics">
           <div class="help-section">
             <h3>⌨️ Keyboard Shortcuts</h3>
             <div class="shortcut-grid">
