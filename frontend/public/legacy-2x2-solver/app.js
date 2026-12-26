@@ -181,7 +181,9 @@ document.addEventListener("DOMContentLoaded", () => {
         // Leave interior navigation to the browser. Only wrap at a boundary.
         const first = controls[0];
         const last = controls[controls.length - 1];
-        if (first && document.activeElement === (e.shiftKey ? first : last)) {
+        // A pointer click on the title can leave focus on the document body.
+        const active = document.activeElement;
+        if (first && (!help.contains(active) || active === (e.shiftKey ? first : last))) {
           e.preventDefault();
           (e.shiftKey ? last : first).focus();
         }

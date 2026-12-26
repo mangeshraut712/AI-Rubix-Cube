@@ -74,6 +74,11 @@ test('keyboard help camera scramble reset solve and modal-close controls',async(
  expect(await browser.evaluate(()=>document.activeElement.id)).toBe('extraTopic');
  await browser.keyboard.press('Tab');
  expect(await browser.evaluate(()=>document.activeElement.id)).toBe('closeHelpBtn');
+ for(const [key,target] of [['Shift+Tab','extraTopic'],['Tab','closeHelpBtn']]){
+  await browser.locator('#helpModalTitle').click();
+  await browser.keyboard.press(key);
+  expect(await browser.evaluate(()=>document.activeElement.id)).toBe(target);
+ }
  await browser.keyboard.press('r'); await expect(browser.locator('#stateDisplay')).toHaveText(solved);
  await browser.keyboard.press('Escape'); await expect(browser.locator('#helpModal')).toHaveAttribute('class','modal-overlay');
  await screen.getByRole('button','Help and shortcuts',{exact:true}).tap(); await screen.getByRole('button','Close help',{exact:true}).tap();
