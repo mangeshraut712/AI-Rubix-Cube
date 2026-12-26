@@ -1116,6 +1116,10 @@ wss.on("connection", async (ws, req) => {
               ts: new Date().toISOString()
             });
             pushTranscript(sessionRecord, "cubey", solutionText);
+          } else if (cubeState.isSolved()) {
+            const text = "The cube is already solved! 🎉";
+            sendJson(ws, { type: "text_response", text, ts: new Date().toISOString() });
+            pushTranscript(sessionRecord, "cubey", text);
           }
           break;
         }

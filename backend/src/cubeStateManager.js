@@ -402,6 +402,8 @@ export function hasValidColorCounts(state) {
   return FACE_ORDER.every((face) => counts[face] === 9);
 }
 
+const SOLVED_FACE_STRING = toFaceStringFromState(createSolvedState());
+
 export function solveCube(faceString) {
   if (typeof faceString !== "string" || faceString.length !== 54) {
     throw new Error("solveCube expects a 54-character face string in URFDLB order.");
@@ -418,6 +420,9 @@ export function solveCube(faceString) {
   if (FACE_ORDER.some((face) => counts[face] !== 9)) {
     throw new Error("solveCube expects nine stickers of each color.");
   }
+
+  // Kociemba can return a nonempty identity sequence for a solved cube.
+  if (faceString === SOLVED_FACE_STRING) return [];
 
   const solution = kociemba.solve(faceString);
   if (!solution || typeof solution !== "string") {
