@@ -30,6 +30,14 @@ describe("cubeStateManager", () => {
     expect(cube.isSolved()).toBe(true);
   });
 
+  it.each(["", "U U'", "R2 R2"])("returns no moves for a solved position after %j", (sequence) => {
+    const cube = new CubeState();
+    if (sequence) cube.applyMove(sequence);
+
+    expect(cube.isSolved()).toBe(true);
+    expect(solveCube(cube.toFaceString())).toEqual([]);
+  });
+
   it("solves a representative scramble through the Kociemba path", () => {
     const cube = new CubeState();
     const scramble = "R U R' U' F2";
