@@ -84,6 +84,7 @@ const LiveSession = forwardRef(function LiveSession(
 
   const wsRef = useRef(null);
   const streamRef = useRef(null);
+  const mediaGeneration = useRef(0);
   const frameIntervalRef = useRef(null);
   const reconnectTimerRef = useRef(null);
   const reconnectAttemptRef = useRef(0);
@@ -171,11 +172,12 @@ const LiveSession = forwardRef(function LiveSession(
       playbackContextRef.current = new Ctor({ sampleRate: 24000 });
     }
 
-    if (playbackContextRef.current.state === "suspended") {
-      await playbackContextRef.current.resume();
+    const context = playbackContextRef.current;
+    if (context.state === "suspended") {
+      await context.resume();
     }
 
-    return playbackContextRef.current;
+    return context;
   }
 
   /**
@@ -184,9 +186,10 @@ const LiveSession = forwardRef(function LiveSession(
    * This eliminates the gaps/pops that caused the broken voice.
    */
   async function enqueueAudio(base64Audio, mimeType) {
+    const generation = playbackGenerationRef.current;
     try {
       const audioContext = await ensurePlaybackContext();
-      const generation = playbackGenerationRef.current;
+      if (generation !== playbackGenerationRef.current) return;
       const arrayBuffer = base64ToArrayBuffer(base64Audio);
       let decoded;
 
@@ -254,13 +257,14 @@ const LiveSession = forwardRef(function LiveSession(
         }, 200);
       }
     } catch (error) {
+      if (generation !== playbackGenerationRef.current) return;
       console.error("[LiveSession] enqueueAudio failed", error);
       emitError("Audio playback decode failed.");
     }
   }
 
   function setupWebSocket() {
-    if (unmountedRef.current || !active) {
+    if (unmountedRef.current || !active || wsRef.current) {
       return;
     }
 
@@ -280,12 +284,14 @@ const LiveSession = forwardRef(function LiveSession(
     socket.binaryType = "arraybuffer";
 
     socket.onopen = () => {
+      if (wsRef.current !== socket) return;
       reconnectAttemptRef.current = 0;
       emitStatus("connected");
       emitError("");
     };
 
     socket.onmessage = async (event) => {
+      if (wsRef.current !== socket) return;
       if (typeof event.data !== "string") {
         return;
       }
@@ -390,6 +396,7 @@ const LiveSession = forwardRef(function LiveSession(
     };
 
     socket.onerror = (event) => {
+      if (wsRef.current !== socket) return;
       console.error("[LiveSession] websocket error", event);
       emitError(
         `WebSocket connection error. Ensure backend is running and reachable at ${wsTargetRef.current}.`
@@ -397,6 +404,8 @@ const LiveSession = forwardRef(function LiveSession(
     };
 
     socket.onclose = () => {
+      if (wsRef.current !== socket) return;
+      wsRef.current = null;
       emitStatus("disconnected");
       stopAudioPlayback();
 
@@ -422,15 +431,27 @@ const LiveSession = forwardRef(function LiveSession(
     };
   }
 
-  async function startMedia() {
+  async function startSession(generation) {
+    if (!active || unmountedRef.current || generation !== mediaGeneration.current) return;
+    await startMedia(generation);
+    if (generation === mediaGeneration.current) setupWebSocket();
+  }
+
+  async function startMedia(generation) {
     try {
       setHasVideoPreview(false);
       const stream = await requestMediaStream();
+      // Permission can arrive after End, unmount, or a newer retry.
+      if (generation !== mediaGeneration.current) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
       streamRef.current = stream;
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
+        if (generation !== mediaGeneration.current) return;
         setHasVideoPreview(true);
       }
 
@@ -504,6 +525,7 @@ const LiveSession = forwardRef(function LiveSession(
 
       setPermissionError("");
     } catch (error) {
+      if (generation !== mediaGeneration.current) return;
       console.error("[LiveSession] media permission denied", error);
       const message =
         "Camera/Microphone permission denied. Please allow access and restart session.";
@@ -515,6 +537,7 @@ const LiveSession = forwardRef(function LiveSession(
   }
 
   async function cleanupMediaAndSocket() {
+    const generation = ++mediaGeneration.current;
     if (reconnectTimerRef.current) {
       clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
@@ -525,33 +548,29 @@ const LiveSession = forwardRef(function LiveSession(
       frameIntervalRef.current = null;
     }
 
-    if (audioCaptureRef.current) {
-      await audioCaptureRef.current.stop();
-      audioCaptureRef.current = null;
-    }
-
-    if (wsRef.current) {
+    // Retire the socket before close events or asynchronous media cleanup can run.
+    const socket = wsRef.current;
+    wsRef.current = null;
+    if (socket) {
       try {
-        if (wsRef.current.readyState === WebSocket.OPEN) {
-          wsRef.current.send(JSON.stringify({ type: "end_session" }));
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: "end_session" }));
         }
-        wsRef.current.close();
+      } catch (error) {
+        console.warn("[LiveSession] end session warning", error);
+      }
+      try {
+        socket.close();
       } catch (error) {
         console.warn("[LiveSession] websocket close warning", error);
       }
-      wsRef.current = null;
     }
 
+    const capture = audioCaptureRef.current;
+    audioCaptureRef.current = null;
     stopAudioPlayback();
-
-    if (playbackContextRef.current) {
-      try {
-        await playbackContextRef.current.close();
-      } catch (error) {
-        console.warn("[LiveSession] playback context close warning", error);
-      }
-      playbackContextRef.current = null;
-    }
+    const playback = playbackContextRef.current;
+    playbackContextRef.current = null;
 
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
@@ -567,6 +586,17 @@ const LiveSession = forwardRef(function LiveSession(
     setHasVideoPreview(false);
     emitMicLevel(0);
     updateTutorSpeakingState(false);
+
+    // Only release the resources detached above, never a newer session's.
+    if (capture) await capture.stop();
+    if (playback) {
+      try {
+        await playback.close();
+      } catch (error) {
+        console.warn("[LiveSession] playback context close warning", error);
+      }
+    }
+    return generation;
   }
 
   useImperativeHandle(ref, () => ({
@@ -632,14 +662,13 @@ const LiveSession = forwardRef(function LiveSession(
       wsCandidatesRef.current = wsUrls();
       wsTargetRef.current = "";
       setPermissionError("");
-      await cleanupMediaAndSocket();
-      await startMedia();
-      setupWebSocket();
+      const generation = await cleanupMediaAndSocket();
+      await startSession(generation);
     },
 
     async endSession() {
-      await cleanupMediaAndSocket();
-      emitStatus("disconnected");
+      const generation = await cleanupMediaAndSocket();
+      if (generation === mediaGeneration.current) emitStatus("disconnected");
     }
   }));
 
@@ -658,10 +687,7 @@ const LiveSession = forwardRef(function LiveSession(
       };
     }
 
-    (async () => {
-      await startMedia();
-      setupWebSocket();
-    })();
+    void startSession(mediaGeneration.current);
 
     return () => {
       unmountedRef.current = true;
