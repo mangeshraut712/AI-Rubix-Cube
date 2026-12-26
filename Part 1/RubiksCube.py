@@ -163,10 +163,14 @@ def random_walk_solve(initial_state: str, max_length: int = 15, max_attempts: in
         max_attempts: Maximum number of attempts
 
     Returns:
-        Solution moves if found, None otherwise
+        Solution moves (an empty list if already solved), or None on failure.
     """
+    start = Cube(initial_state)
+    if start.is_solved():
+        return []
+
     for attempt in range(max_attempts):
-        cube = Cube(initial_state)
+        cube = start
         moves = []
         last_move = ""
 
