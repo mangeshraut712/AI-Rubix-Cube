@@ -142,7 +142,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const help = document.getElementById("helpModal");
   const helpButton = document.getElementById("helpBtn");
   const closeButton = document.getElementById("closeHelpBtn");
-  const topics = help.querySelector(".modal-body");
   const background = document.querySelectorAll("body > header, body > main");
 
   function setHelpOpen(open) {
@@ -172,10 +171,20 @@ document.addEventListener("DOMContentLoaded", () => {
       if (e.key === "Escape") {
         setHelpOpen(false);
       } else if (e.key === "Tab") {
-        // Both directions alternate between Close and the scrollable help text.
-        e.preventDefault();
-        const target = document.activeElement === closeButton ? topics : closeButton;
-        target.focus();
+        const controls = Array.from(help.querySelectorAll(
+          "a[href], button, input, select, textarea, [tabindex], [contenteditable=true]"
+        )).filter((item) =>
+          item.tabIndex >= 0 && !item.matches(":disabled") &&
+          !item.closest("[inert]") && item.getClientRects().length > 0 &&
+          getComputedStyle(item).visibility === "visible"
+        );
+        // Leave interior navigation to the browser. Only wrap at a boundary.
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (first && document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
       }
       return;
     }
@@ -381,14 +390,17 @@ function updateUI() {
 
   document.getElementById("stateDisplay").textContent = state;
 
-  const s = state;
-  const c = (ch) => `<span class="${ch}">${ch}</span>`;
-  document.getElementById("asciiCube").innerHTML = `      ${c(s[0])} ${c(s[1])}
-      ${c(s[2])} ${c(s[3])}
- ${c(s[16])} ${c(s[17])}  ${c(s[8])} ${c(s[9])}  ${c(s[4])} ${c(s[5])}  ${c(s[20])} ${c(s[21])}
- ${c(s[18])} ${c(s[19])}  ${c(s[10])} ${c(s[11])}  ${c(s[6])} ${c(s[7])}  ${c(s[22])} ${c(s[23])}
-      ${c(s[12])} ${c(s[13])}
-      ${c(s[14])} ${c(s[15])}`;
+  const c = (index) => {
+    const face = window.CubeCore2x2.FACE_ORDER[Math.floor(index / 4)];
+    const ch = state[index];
+    return `<span data-position="${face}${index % 4}" class="${ch}">${ch}</span>`;
+  };
+  document.getElementById("asciiCube").innerHTML = `      ${c(0)} ${c(1)}
+      ${c(2)} ${c(3)}
+ ${c(16)} ${c(17)}  ${c(8)} ${c(9)}  ${c(4)} ${c(5)}  ${c(20)} ${c(21)}
+ ${c(18)} ${c(19)}  ${c(10)} ${c(11)}  ${c(6)} ${c(7)}  ${c(22)} ${c(23)}
+      ${c(12)} ${c(13)}
+      ${c(14)} ${c(15)}`;
 }
 
 function setStatus(msg, type) {

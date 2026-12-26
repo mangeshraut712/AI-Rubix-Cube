@@ -63,9 +63,26 @@ test('keyboard help camera scramble reset solve and modal-close controls',async(
   await browser.keyboard.press(direction);
   expect(await browser.evaluate(()=>document.activeElement.id)).toBe('closeHelpBtn');
  }
+ await browser.evaluate(()=>{
+  const extra=document.createElement('button');
+  extra.id='extraTopic';
+  extra.textContent='Extra topic';
+  document.querySelector('#helpModal .modal-body').append(extra);
+  return true;
+ });
+ await browser.keyboard.press('Shift+Tab');
+ expect(await browser.evaluate(()=>document.activeElement.id)).toBe('extraTopic');
+ await browser.keyboard.press('Tab');
+ expect(await browser.evaluate(()=>document.activeElement.id)).toBe('closeHelpBtn');
  await browser.keyboard.press('r'); await expect(browser.locator('#stateDisplay')).toHaveText(solved);
  await browser.keyboard.press('Escape'); await expect(browser.locator('#helpModal')).toHaveAttribute('class','modal-overlay');
  await screen.getByRole('button','Help and shortcuts',{exact:true}).tap(); await screen.getByRole('button','Close help',{exact:true}).tap();
+ expect(await browser.evaluate(()=>document.activeElement.id)).toBe('helpBtn');
+ await screen.getByRole('button','Help and shortcuts',{exact:true}).tap();
+ await browser.mouse.move(4,4);
+ await browser.mouse.down();
+ await browser.mouse.up();
+ await expect(browser.locator('#helpModal')).toHaveAttribute('class','modal-overlay');
  expect(await browser.evaluate(()=>document.activeElement.id)).toBe('helpBtn');
  await browser.locator('h1').tap(); await browser.keyboard.press('r'); await expect(browser.locator('#status')).toContainText('Reset complete');
  await browser.keyboard.press('Enter'); await expect(browser.locator('#status')).toContainText('Already solved');
@@ -84,8 +101,9 @@ test('missing 3D dependency retains usable logical cube and solver',async({app,s
  await browser.route('**/vendor/three.min.js',r=>r.abort()); await app.open('/');
  await expect(browser.locator('#renderNotice')).toBeVisible(); await screen.getByRole('button','U',{exact:true}).tap();
  const [up,front,down]=await browser.evaluate(()=>{
-  const stickers=document.querySelectorAll('#asciiCube span');
-  return [2,6,20].map(index=>stickers[index].getBoundingClientRect().left);
+  return ['U2','F0','D0'].map(position=>
+   document.querySelector(`#asciiCube [data-position="${position}"]`).getBoundingClientRect().left
+  );
  });
  expect(Math.abs(up-front)).toBeLessThan(1);
  expect(Math.abs(down-front)).toBeLessThan(1);
